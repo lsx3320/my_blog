@@ -315,6 +315,11 @@ const facets = [
     align-items: flex-end;
     gap: 10px;
     min-width: 0;
+    border-radius: 14px;
+    /* 不加底色/白板，只把背后的内容轻轻虚化：页面底色上看不出来，
+       压到照片和正文上时「留下一句」仍然能读清，不会和正文叠成一团。 */
+    backdrop-filter: blur(10px) saturate(1.05);
+    -webkit-backdrop-filter: blur(10px) saturate(1.05);
   }
   .page-note-toggle {
     position: relative;
@@ -368,6 +373,9 @@ const facets = [
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .page-note-hint {
+    text-shadow: 0 1px 3px color-mix(in srgb, var(--color-background) 80%, transparent);
   }
   .page-note-hint:hover { color: var(--color-foreground); }
   .page-note-hint[hidden] { display: none; }
