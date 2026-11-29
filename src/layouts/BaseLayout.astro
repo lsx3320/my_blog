@@ -2,6 +2,7 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import MusicPlayer from '../components/MusicPlayer.astro';
+import PageNote from '../components/PageNote.astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { contentImageUrl } from '../lib/image-cdn.mjs';
@@ -47,6 +48,7 @@ const socialImage = new URL(contentImageUrl(image), Astro.site);
     <main id="main-content" class="flex-1" tabindex="-1"><slot /></main>
     <Footer />
     <div transition:persist="music-player"><MusicPlayer /></div>
+    <div transition:persist="page-note"><PageNote /></div>
   </body>
 </html>
 <style>
