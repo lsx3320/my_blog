@@ -9,21 +9,25 @@ import {
   countChars,
   formatNoteTime,
   isNoteTextValid,
+  mergeNotes,
   normalizeCreatedNote,
   normalizeNotes,
+  restoreFailedText,
 } from '../lib/page-note.mjs';
 
 // 公开配置：可被 Cloudflare Pages 环境变量覆盖；默认值本身就是公开值（不是密钥）。
 const DEFAULT_API_BASE = 'https://page-notes.15527759825.workers.dev';
 const DEFAULT_TURNSTILE_SITE_KEY = '0x4AAAAAAGXExZNv2PlwzTLo';
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const TURNSTILE_TIMEOUT_MS = 20_000;
+const SCRIPT_TIMEOUT_MS = 12_000;
+const TURNSTILE_TIMEOUT_MS = 15_000;
+const POST_TIMEOUT_MS = 15_000;
 const ERROR_COPY = {
   send: '没发出去，等一下再试一次。',
-  text: '这句太长了，最多 100 字。',
   empty: '先写一句再发。',
   load: '最近的留言没加载出来，稍后再看。',
 };
+const SENDING_COPY = '正在发出去…';
 
 type Note = { id: string; text: string; name: string; host: boolean; at: string };
 type TokenHandlers = { resolve: (token: string) => void; reject: (error: Error) => void };
@@ -71,16 +75,31 @@ function start(widget: HTMLElement) {
   const maxChars = Number(widget.dataset.maxChars) || MAX_NOTE_CHARS;
 
   const notes: Note[] = [];
+  const pendingIds = new Set<string>();
   let open = false;
   let pending = false;
   let loaded = false;
   let widgetId: string | null = null;
   let tokenHandlers: TokenHandlers | null = null;
   let turnstilePromise: Promise<TurnstileApi> | null = null;
-  let turnstileTheme = '';
 
   const isDark = () => document.documentElement.classList.contains('dark');
+  const isCoarse = () => window.matchMedia('(pointer: coarse)').matches;
   const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tooLongCopy = () => `这句太长了，最多 ${maxChars} 字。`;
+
+  // 手机软键盘弹出时把水晶和弹层抬起来，避免输入区被键盘盖住。
+  const viewport = window.visualViewport;
+  const syncKeyboardInset = () => {
+    if (!viewport) return;
+    const overlap = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    widget.style.setProperty('--page-note-keyboard', overlap > 80 ? Math.round(overlap) + 'px' : '0px');
+  };
+  if (viewport) {
+    viewport.addEventListener('resize', syncKeyboardInset);
+    viewport.addEventListener('scroll', syncKeyboardInset, { passive: true });
+  }
+  syncKeyboardInset();
 
   function setStatus(message: string, kind: 'error' | '' = '') {
     statusEl.textContent = message;
@@ -88,9 +107,10 @@ function start(widget: HTMLElement) {
   }
 
   function syncCompose() {
-    const length = countChars(input.value);
-    const text = cleanNoteText(input.value);
-    sendButton.disabled = pending || text.length === 0 || length > maxChars;
+    // 字数按去空白后的正文算，避免「100 字 + 尾随空格」被误判超限。
+    const cleaned = cleanNoteText(input.value);
+    const length = countChars(cleaned);
+    sendButton.disabled = pending || length === 0 || length > maxChars;
     countEl.textContent = String(Math.max(0, maxChars - length));
     countEl.classList.toggle('is-visible', length >= 80);
     countEl.classList.toggle('is-limit', length >= maxChars - 8);
@@ -161,6 +181,12 @@ function start(widget: HTMLElement) {
     }
   }
 
+  function focusEntry() {
+    // 触屏设备不主动弹键盘：把焦点放到面板本身，键盘/读屏用户也能 Tab 进来。
+    if (isCoarse()) panel.focus({ preventScroll: true });
+    else input.focus();
+  }
+
   function setOpen(next: boolean, focus = true) {
     if (open === next) return;
     open = next;
@@ -177,7 +203,7 @@ function start(widget: HTMLElement) {
       // 面板刚加 .is-open 时还在 visibility 过渡里，等下一帧再聚焦，否则 focus 会被忽略。
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
-          if (open && focus && !window.matchMedia('(max-width: 700px)').matches) input.focus();
+          if (open && focus) focusEntry();
         });
       });
     } else if (focus) {
@@ -192,9 +218,9 @@ function start(widget: HTMLElement) {
       if (!response.ok) throw new Error('notes-' + response.status);
       const payload = await response.json();
       const latest = normalizeNotes(payload);
-      // 如果刚好有一条正在发送的本地留言，别让刷新把它冲掉。
-      const localPending = notes.filter((note) => note.id.startsWith('local-'));
-      notes.splice(0, notes.length, ...latest, ...localPending);
+      // 还在发送中的本地留言不能被刷新冲掉；已经出现在服务端列表里的则去重。
+      const localPending = notes.filter((note) => pendingIds.has(note.id));
+      notes.splice(0, notes.length, ...mergeNotes(latest, localPending));
       loaded = true;
       renderNotes();
     } catch {
@@ -208,15 +234,27 @@ function start(widget: HTMLElement) {
     if (turnstilePromise) return turnstilePromise;
     turnstilePromise = new Promise<TurnstileApi>((resolve, reject) => {
       const script = document.createElement('script');
+      const timer = window.setTimeout(() => {
+        turnstilePromise = null;
+        reject(new Error('turnstile-script-timeout'));
+      }, SCRIPT_TIMEOUT_MS);
       script.src = TURNSTILE_SCRIPT;
       script.async = true;
       script.defer = true;
       script.addEventListener('load', () => {
+        window.clearTimeout(timer);
         const api = (window as Window & { turnstile?: TurnstileApi }).turnstile;
         if (api) resolve(api);
-        else reject(new Error('turnstile-missing'));
+        else {
+          turnstilePromise = null;
+          reject(new Error('turnstile-missing'));
+        }
       });
-      script.addEventListener('error', () => reject(new Error('turnstile-load')));
+      script.addEventListener('error', () => {
+        window.clearTimeout(timer);
+        turnstilePromise = null;
+        reject(new Error('turnstile-load'));
+      });
       document.head.append(script);
     });
     return turnstilePromise;
@@ -227,12 +265,11 @@ function start(widget: HTMLElement) {
     if (widgetId) return Promise.resolve();
     return loadTurnstile().then((api) => {
       if (widgetId) return;
-      turnstileTheme = isDark() ? 'dark' : 'light';
       widgetId = api.render(turnstileSlot, {
         sitekey: siteKey,
         appearance: 'interaction-only',
         execution: 'execute',
-        theme: turnstileTheme,
+        theme: isDark() ? 'dark' : 'light',
         callback: (token: string) => {
           const handlers = tokenHandlers;
           tokenHandlers = null;
@@ -288,53 +325,75 @@ function start(widget: HTMLElement) {
 
   async function postNote(text: string, name: string): Promise<Note | null> {
     const token = await requestToken();
-    const response = await fetch(apiBase + '/notes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text, name: name || undefined, token }),
-    });
-    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-    if (!response.ok) throw new Error(payload?.error || 'post-' + response.status);
-    return normalizeCreatedNote(payload);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), POST_TIMEOUT_MS);
+    try {
+      const response = await fetch(apiBase + '/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ text, name: name || undefined, token }),
+        signal: controller.signal,
+      });
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) throw new Error(payload?.error ?? 'post-' + response.status);
+      return normalizeCreatedNote(payload);
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function tempId() {
+    return 'tmp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   }
 
   async function submit() {
     if (pending) return;
     const text = cleanNoteText(input.value);
     if (!isNoteTextValid(text)) {
-      setStatus(text.length === 0 ? ERROR_COPY.empty : ERROR_COPY.text, 'error');
+      setStatus(text.length === 0 ? ERROR_COPY.empty : tooLongCopy(), 'error');
       return;
     }
-    const name = cleanName(nameField.value);
-    const temporary: Note = { id: 'local-' + Date.now(), text, name, host: false, at: new Date().toISOString() };
+    // 名字隐藏（Esc 收起或从未展开）时不带名字发送，避免「以为匿名、其实带名」。
+    const name = nameField.hidden ? '' : cleanName(nameField.value);
+    const temporary: Note = { id: tempId(), text, name, host: false, at: new Date().toISOString() };
     notes.push(temporary);
-    renderNotes(temporary.id);
+    pendingIds.add(temporary.id);
     input.value = '';
     syncCompose();
+    renderNotes(temporary.id);
     gleam();
-    setStatus('');
+    setStatus(SENDING_COPY);
     pending = true;
+    form.setAttribute('aria-busy', 'true');
     sendButton.disabled = true;
     try {
       const created = await postNote(text, name);
       const index = notes.findIndex((note) => note.id === temporary.id);
-      if (index >= 0) notes[index] = created ?? temporary;
-      renderNotes();
-      if (turnstileTheme && turnstileTheme !== (isDark() ? 'dark' : 'light')) {
-        resetTurnstile();
+      pendingIds.delete(temporary.id);
+      if (created) {
+        if (index >= 0) notes[index] = created;
+        else notes.push(created);
+      } else {
+        // 2xx 但响应体认不出来：不能留一个永久的本地占位，撤掉后重新拉一次。
+        if (index >= 0) notes.splice(index, 1);
+        await refreshNotes();
       }
-    } catch (error) {
+      setStatus('');
+      renderNotes();
+      if (open && !isCoarse() && cleanNoteText(input.value).length === 0) input.focus();
+    } catch {
       const index = notes.findIndex((note) => note.id === temporary.id);
       if (index >= 0) notes.splice(index, 1);
+      pendingIds.delete(temporary.id);
       renderNotes();
-      input.value = text;
+      // 输入框为空就把原话放回去；用户已经在写下一句就把原话接在末尾，绝不覆盖新输入。
+      input.value = restoreFailedText(input.value, text);
       syncCompose();
-      input.focus();
-      const raw = error instanceof Error ? error.message : '';
-      setStatus(raw === ERROR_COPY.text ? raw : ERROR_COPY.send, 'error');
+      setStatus(ERROR_COPY.send, 'error');
       resetTurnstile();
     } finally {
       pending = false;
+      form.removeAttribute('aria-busy');
       syncCompose();
     }
   }
@@ -360,10 +419,15 @@ function start(widget: HTMLElement) {
   nameField.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
+      nameField.value = '';
       nameField.hidden = true;
       nameToggle.hidden = false;
       nameToggle.focus();
     }
+  });
+  nameField.addEventListener('input', () => {
+    const cleaned = cleanName(nameField.value);
+    if (nameField.value !== cleaned) nameField.value = cleaned;
   });
   input.addEventListener('input', () => {
     setStatus('');
@@ -379,18 +443,10 @@ function start(widget: HTMLElement) {
     event.preventDefault();
     void submit();
   });
-  panel.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && open) {
-      event.stopPropagation();
-      setOpen(false);
-    }
-  });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && open) setOpen(false);
-  });
-  nameField.addEventListener('input', () => {
-    const cleaned = cleanName(nameField.value);
-    if (nameField.value !== cleaned) nameField.value = cleaned;
+    if (event.key !== 'Escape' || !open) return;
+    const active = document.activeElement;
+    if (!active || active === document.body || widget.contains(active)) setOpen(false);
   });
 
   // 首次进入默认收起；同一次浏览会话内按上次状态恢复。
@@ -402,7 +458,6 @@ function start(widget: HTMLElement) {
   }
   widget.classList.add('is-empty');
   syncOpenState();
-  input.maxLength = maxChars;
   syncCompose();
   if (open) {
     window.requestAnimationFrame(() => {

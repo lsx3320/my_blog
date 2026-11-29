@@ -3,15 +3,19 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
 import {
+  MAX_HOST_NOTE_CHARS,
   MAX_NOTE_CHARS,
   cleanName,
   cleanNoteText,
   countChars,
   formatNoteTime,
   isNoteTextValid,
+  mergeNotes,
   normalizeCreatedNote,
   normalizeNote,
   normalizeNotes,
+  restoreFailedText,
+  truncateByChars,
 } from '../src/lib/page-note.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
@@ -61,7 +65,10 @@ test('接口留言的容错：host/is_host、id 缺失、坏数据丢弃', () =>
   assert.equal(normalizeNote({ text: '好', is_host: 1 }).host, true);
   assert.equal(normalizeNote({ text: '好', at: 'not-a-date' }).at, '');
   assert.equal(normalizeNote({ text: '   ' }), null);
-  assert.equal(normalizeNote({ text: '字'.repeat(101) }), null);
+  // 超长不再整条丢弃：普通留言截到 100 字，宿主回复放宽到 600 字。
+  assert.equal(normalizeNote({ text: '字'.repeat(101) }).text, '字'.repeat(100) + '…');
+  const longHost = normalizeNote({ text: '字'.repeat(MAX_HOST_NOTE_CHARS + 10), host: true });
+  assert.equal(longHost.text.length, MAX_HOST_NOTE_CHARS + 1);
   assert.equal(normalizeNote(null), null);
 });
 
@@ -74,6 +81,43 @@ test('列表和单条创建返回值都能容错', () => {
   assert.equal(normalizeCreatedNote({ note: { id: 9, text: '新的一句' } }).text, '新的一句');
   assert.equal(normalizeCreatedNote({ id: 10, text: '直接返回' }).id, '10');
   assert.equal(normalizeCreatedNote({ error: 'nope' }), null);
+});
+
+test('发送失败回填：空输入框放回原话，已有新输入则接在末尾不覆盖', () => {
+  assert.equal(restoreFailedText('', '没发出去的一句'), '没发出去的一句');
+  assert.equal(restoreFailedText('   ', '没发出去的一句'), '没发出去的一句');
+  assert.equal(restoreFailedText('正在写的下一句', '没发出去的一句'), '正在写的下一句\n没发出去的一句');
+  assert.equal(restoreFailedText('下一句\n没发出去的一句', '没发出去的一句'), '下一句\n没发出去的一句');
+  assert.equal(restoreFailedText('', ''), '');
+});
+
+test('服务端列表与本地占位合并时会去重，服务端自己的重复保留', () => {
+  const latest = [
+    { id: 'a', text: '一', name: '' },
+    { id: 'a', text: '一', name: '' },
+    { id: 'b', text: '二', name: '林' },
+  ];
+  const pending = [
+    { id: 'tmp-1', text: '一', name: '' },
+    { id: 'b', text: '二', name: '林' },
+    { id: 'tmp-2', text: '三', name: '' },
+  ];
+  const merged = mergeNotes(latest, pending);
+  assert.deepEqual(merged.map((note) => note.id), ['a', 'a', 'b', 'tmp-2']);
+  assert.deepEqual(mergeNotes([], pending).map((note) => note.id), ['tmp-1', 'b', 'tmp-2']);
+});
+
+test('滚动截断按码点算，超长补省略号', () => {
+  assert.equal(truncateByChars('你好', 5), '你好');
+  assert.equal(truncateByChars('一二三四五', 3), '一二三…');
+  assert.equal(truncateByChars('🙂🙂🙂', 2), '🙂🙂…');
+});
+
+test('「昨天」按年月日判断，不受夏令时影响', () => {
+  const now = new Date(2026, 10, 29, 22, 0, 0);
+  assert.equal(formatNoteTime(new Date(2026, 10, 28, 20, 0, 0), now), '昨天');
+  assert.equal(formatNoteTime(new Date(2026, 10, 29, 0, 30, 0), new Date(2026, 10, 29, 1, 10, 0)), '40 分钟前');
+  assert.equal(formatNoteTime(new Date(2026, 10, 27, 10, 0, 0), now), '11.27');
 });
 
 test('页边留言已经接进全站布局，接口与 Turnstile 是公开配置', () => {
