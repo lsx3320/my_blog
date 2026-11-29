@@ -1,0 +1,412 @@
+---
+import { MAX_NOTE_CHARS } from '../lib/page-note.mjs';
+
+// 公开配置：优先用 Pages 环境变量，未配置时脚本里内置公开默认值。
+// Turnstile site key 是公开值，不是密钥；secret 只存在 Worker 侧。
+const apiBase = import.meta.env.PUBLIC_NOTES_API_BASE;
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+const facets = [
+  ['#286552', 'M113 0L189 78L214 177L137 304L59 267L0 195L23 79Z'],
+  ['#87cbb5', 'M113 0L23 79L77.8 172.8L119 136.8Z'],
+  ['#286552', 'M113 0L119 136.8L189 78Z'],
+  ['#286552', 'M23 79L0 195L54.5 221L77.8 172.8L68 228L137 304L119 136.8L77.8 172.8Z'],
+  ['#225646', 'M189 78L119 136.8L129.3 221.8Z'],
+  ['#1d4f3e', 'M68 228L59 267L137 304Z'],
+  ['#154033', 'M189 78L129.3 221.8L214 177Z'],
+  ['#154033', 'M77.8 172.8L54.5 221L68 228Z'],
+  ['#0e3125', 'M214 177L129.3 221.8L137 304Z'],
+  ['#0e3125', 'M0 195L59 267L68 228Z'],
+];
+---
+
+<div
+  class="page-note"
+  id="page-note"
+  data-ready="0"
+  data-api-base={apiBase}
+  data-site-key={siteKey}
+  data-max-chars={MAX_NOTE_CHARS}
+>
+  <section class="page-note-panel" id="page-note-panel" data-panel role="dialog" aria-label="页边留言" aria-hidden="true">
+    <div class="page-note-list" data-list aria-live="polite"></div>
+    <p class="page-note-quiet" data-quiet>想说的话直接写就好，不必留名字。</p>
+    <form class="page-note-compose" data-form novalidate>
+      <div class="page-note-row">
+        <label class="sr-only" for="page-note-input">留言内容</label>
+        <textarea
+          id="page-note-input"
+          class="page-note-input"
+          data-input
+          rows="1"
+          maxlength={MAX_NOTE_CHARS}
+          placeholder="说一句…"
+          enterkeyhint="send"
+          aria-label={`留言内容，最多 ${MAX_NOTE_CHARS} 字`}
+        ></textarea>
+        <button type="submit" class="page-note-send" data-send disabled>发送</button>
+      </div>
+      <div class="page-note-tools">
+        <button type="button" class="page-note-name-toggle" data-name-toggle>想写个名字的话</button>
+        <label class="sr-only" for="page-note-name">名字（选填）</label>
+        <input
+          id="page-note-name"
+          class="page-note-name"
+          data-name
+          type="text"
+          maxlength="12"
+          placeholder="名字（选填）"
+          autocomplete="off"
+          spellcheck="false"
+          hidden
+        />
+        <span class="page-note-count" data-count aria-hidden="true"></span>
+      </div>
+      <p class="page-note-status" data-status role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <div class="page-note-dock">
+    <button
+      type="button"
+      class="page-note-toggle"
+      data-toggle
+      aria-expanded="false"
+      aria-controls="page-note-panel"
+      aria-label="打开页边留言"
+      title="页边留言"
+    >
+      <span class="page-note-ripple" aria-hidden="true"></span>
+      <svg class="page-note-crystal" viewBox="0 0 214 304" aria-hidden="true">
+        {facets.map(([fill, d]) => <path fill={fill} d={d} />)}
+      </svg>
+    </button>
+    <button type="button" class="page-note-hint" data-hint>留下一句</button>
+  </div>
+
+  <div class="page-note-turnstile" data-turnstile aria-hidden="true"></div>
+
+  <template data-note-template>
+    <article class="page-note-item">
+      <p class="page-note-text" data-text></p>
+      <div class="page-note-meta">
+        <span class="page-note-author" data-author hidden>
+          <span class="page-note-mini-slot" data-mini></span>
+          <span data-author-name></span>
+        </span>
+        <time class="page-note-time" data-time></time>
+      </div>
+    </article>
+  </template>
+</div>
+
+<script>
+  import '../scripts/page-note.ts';
+</script>
+
+<style>
+  .page-note {
+    position: fixed;
+    left: 20px;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: max-content;
+    max-width: calc(100vw - 96px);
+    visibility: hidden;
+  }
+  .page-note[data-ready='1'] { visibility: visible; }
+
+  /* ===== 弹层：贴着水晶往上开，左边一条主色竖线 ===== */
+  .page-note-panel {
+    position: absolute;
+    left: 0;
+    bottom: 60px;
+    width: min(300px, calc(100vw - 32px));
+    height: min(420px, calc(100dvh - 190px));
+    display: flex;
+    flex-direction: column;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-left: 2px solid var(--color-primary);
+    border-radius: 2px 8px 8px 2px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(8px);
+    transform-origin: bottom left;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+  }
+  .page-note.is-open .page-note-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s;
+  }
+  /* 还没人留言时，弹层贴着输入框，不留一大片空白 */
+  .page-note.is-empty .page-note-panel { height: auto; }
+
+  .page-note-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 16px 18px 6px;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-card);
+  }
+  .page-note.is-empty .page-note-list { display: none; }
+
+  .page-note-item {
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .page-note-item:first-child { padding-top: 2px; }
+  .page-note-item:last-child { border-bottom: 0; }
+  .page-note-item.is-new { animation: page-note-in 0.55s ease; }
+  @keyframes page-note-in {
+    0% { opacity: 0; transform: translateY(6px); background: var(--color-primary-light); }
+    100% { opacity: 1; transform: none; background: transparent; }
+  }
+  .page-note-text {
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--color-foreground);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .page-note-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--color-muted-foreground);
+    opacity: 0.8;
+  }
+  .page-note-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 70%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .page-note-author.is-host { color: var(--color-primary); opacity: 1; }
+  .page-note-author[hidden] { display: none; }
+  .page-note-mini-slot { display: inline-flex; }
+  .page-note-mini { width: 9px; height: 13px; display: block; flex: none; }
+  .page-note-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .page-note-quiet {
+    margin: 0;
+    padding: 14px 18px 2px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--color-muted-foreground);
+  }
+  .page-note-quiet[hidden] { display: none; }
+
+  .page-note-compose {
+    flex: 0 0 auto;
+    border-top: 1px solid var(--color-border);
+    padding: 10px 12px 10px;
+    background: var(--color-background);
+  }
+  .page-note.is-empty .page-note-compose { border-top: 0; }
+  .page-note-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .page-note-input {
+    flex: 1;
+    resize: none;
+    width: 100%;
+    min-height: 40px;
+    max-height: 96px;
+    border: 0;
+    background: transparent;
+    padding: 8px 4px 6px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--color-foreground);
+    outline: none;
+  }
+  .page-note-input::placeholder { color: var(--color-muted-foreground); opacity: 0.8; }
+  .page-note-send {
+    flex: none;
+    height: 40px;
+    min-width: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 13px;
+    color: var(--color-primary);
+  }
+  .page-note-send:hover:not(:disabled) { background: var(--color-muted); }
+  .page-note-send:active:not(:disabled) { background: var(--color-primary-light); }
+  .page-note-send:disabled { opacity: 0.4; cursor: default; }
+  .page-note-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 4px;
+  }
+  .page-note-name-toggle,
+  .page-note-name {
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    color: var(--color-muted-foreground);
+  }
+  .page-note-name-toggle {
+    height: 28px;
+    padding: 0 2px;
+    border-radius: 4px;
+    text-align: left;
+  }
+  .page-note-name-toggle:hover { color: var(--color-primary); }
+  .page-note-name-toggle:active { background: var(--color-primary-light); }
+  .page-note-name-toggle[hidden] { display: none; }
+  .page-note-name {
+    display: block;
+    width: 100%;
+    height: 32px;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 12px;
+    color: var(--color-foreground);
+    outline: none;
+  }
+  .page-note-name:focus { border-bottom-color: var(--color-primary); }
+  .page-note-name[hidden] { display: none; }
+  .page-note-count {
+    font-size: 11px;
+    color: var(--color-muted-foreground);
+    opacity: 0;
+    min-width: 3em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .page-note-count.is-visible { opacity: 0.75; }
+  .page-note-count.is-limit { color: var(--color-accent); opacity: 1; }
+  .page-note-status {
+    margin: 2px 4px 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--color-muted-foreground);
+  }
+  .page-note-status.is-error { color: var(--color-accent); }
+  .page-note-status:empty { display: none; }
+
+  /* ===== 收起状态：只有水晶 + 「留下一句」，不加白底/留白 ===== */
+  .page-note-dock {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    min-width: 0;
+  }
+  .page-note-toggle {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+  }
+  .page-note-toggle:hover { background: color-mix(in srgb, var(--color-primary-light) 55%, transparent); }
+  .page-note-toggle:active { background: var(--color-primary-light); }
+  .page-note-crystal {
+    width: 24px;
+    height: 34px;
+    display: block;
+    transition: transform 0.2s ease, filter 0.35s ease;
+  }
+  .page-note-toggle:active .page-note-crystal { transform: scale(0.94); transition-duration: 0.05s; }
+  .page-note-toggle.is-gleam .page-note-crystal { animation: page-note-gleam 0.55s ease; }
+  @keyframes page-note-gleam {
+    0% { filter: brightness(1) saturate(1); }
+    30% { filter: brightness(1.55) saturate(1.2) drop-shadow(0 0 6px #87cbb5); }
+    100% { filter: brightness(1) saturate(1); }
+  }
+  .page-note-ripple {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 1px solid #87cbb5;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .page-note-toggle.is-gleam .page-note-ripple { animation: page-note-ripple 0.6s ease-out; }
+  @keyframes page-note-ripple {
+    0% { transform: scale(0.55); opacity: 0.55; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+
+  .page-note-hint {
+    border: 0;
+    background: none;
+    padding: 0 0 10px;
+    max-width: 240px;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--color-muted-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .page-note-hint:hover { color: var(--color-foreground); }
+  .page-note-hint[hidden] { display: none; }
+
+  /* Turnstile 的 invisible 挂载点：正常不可见，只有需要人机验证时才在页边弹出 */
+  .page-note-turnstile {
+    position: fixed;
+    left: 18px;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+  }
+
+  /* 手机端：给页脚留一条不被水晶压住的安全带 */
+  @media (max-width: 700px) {
+    :global(body) { padding-bottom: 62px; }
+    .page-note {
+      left: 10px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      max-width: calc(100vw - 74px);
+    }
+    .page-note-panel {
+      bottom: 56px;
+      width: min(320px, calc(100vw - 24px));
+      height: min(360px, 52dvh);
+    }
+    .page-note.is-empty .page-note-panel { height: auto; }
+    .page-note-list { padding: 14px 16px 4px; }
+    .page-note-quiet { padding: 13px 16px 2px; }
+    .page-note-hint { font-size: 12px; max-width: none; }
+    .page-note-turnstile { left: 10px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page-note-panel,
+    .page-note-item.is-new,
+    .page-note-crystal,
+    .page-note-ripple {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>

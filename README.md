@@ -95,6 +95,17 @@ Cloudflare Pages（静态，无需 wrangler 配置）：
 | 变量 | 说明 |
 | :--- | :--- |
 | `PUBLIC_TWIKOO_ENV_ID` | Twikoo 评论后端地址。**未配置时评论区自动隐藏**，配置后启用（构建时注入，改后需重新部署） |
+| `PUBLIC_NOTES_API_BASE` | 页边留言接口地址。不配时用内置的公开 Worker 地址 `https://page-notes.15527759825.workers.dev` |
+| `PUBLIC_TURNSTILE_SITE_KEY` | 页边留言的 Turnstile **公开** site key。不配时用内置值 `0x4AAAAAAGXExZNv2PlwzTLo`；secret 只存在 Worker 侧，不要写进仓库 |
+
+## 页边留言（全站公屏）
+
+- 每页左下角一颗水晶，旁边写「留下一句」；点开是同一份全站留言流，收起状态不加底板、不挡文章。
+- 发留言一步完成：直接写，回车或「发送」；名字可选（「想写个名字的话」），不注册、不发邮箱、无可见验证码。
+- 后端：Cloudflare Worker `page-notes.15527759825.workers.dev`（`GET /notes`、`POST /notes`），人机验证用 Cloudflare Turnstile **invisible**（`appearance: 'interaction-only'` + `execution: 'execute'`）。
+- 站点域名 `lushixiao.cn` 已在 Turnstile 域名单里；换域名时要在 Turnstile 后台补上，否则取不到 token。
+- 发送失败会在输入框下方留一句很轻的提示，并把刚写的内容放回输入框，不丢字。
+- 相关文件：`src/components/PageNote.astro`、`src/scripts/page-note.ts`、`src/lib/page-note.mjs`，测试在 `scripts/page-note.test.mjs`。
 
 ## 随笔功能（/diary · 便签卡片）
 
