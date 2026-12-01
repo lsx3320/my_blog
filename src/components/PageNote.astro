@@ -1,10 +1,9 @@
 ---
 import { MAX_NOTE_CHARS } from '../lib/page-note.mjs';
 
-// 公开配置：优先用 Pages 环境变量，未配置时脚本里内置公开默认值。
-// Turnstile site key 是公开值，不是密钥；secret 只存在 Worker 侧。
+// 公开配置：Pages 环境变量可以覆盖；缺省就是这枚公开 site key。secret 不进仓库。
 const apiBase = import.meta.env.PUBLIC_NOTES_API_BASE;
-const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGXExZNv2PlwzTLo';
 const facets = [
   ['#286552', 'M113 0L189 78L214 177L137 304L59 267L0 195L23 79Z'],
   ['#87cbb5', 'M113 0L23 79L77.8 172.8L119 136.8Z'],
@@ -121,10 +120,10 @@ const facets = [
   .page-note-panel {
     position: absolute;
     left: 0;
-    bottom: 60px;
-    width: min(300px, calc(100vw - 32px));
+    bottom: 46px;
+    width: min(300px, calc(100vw - 96px));
     height: auto;
-    max-height: min(420px, calc(100dvh - 190px));
+    max-height: min(420px, calc(100dvh - 160px));
     display: flex;
     flex-direction: column;
     background: var(--color-card);
@@ -308,34 +307,37 @@ const facets = [
   .page-note-status.is-error { color: var(--color-accent); }
   .page-note-status:empty { display: none; }
 
-  /* ===== 收起状态：只有水晶 + 「留下一句」，不加白底/留白 ===== */
+  /* ===== 收起状态：只有水晶 + 「留下一句」，没有底板、留白或虚化 ===== */
   .page-note-dock {
+    position: relative;
+    z-index: 1;
     display: flex;
-    align-items: flex-end;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
-    border-radius: 14px;
-    /* 不加底色/白板，只把背后的内容轻轻虚化：页面底色上看不出来，
-       压到照片和正文上时「留下一句」仍然能读清，不会和正文叠成一团。 */
-    backdrop-filter: blur(10px) saturate(1.05);
-    -webkit-backdrop-filter: blur(10px) saturate(1.05);
+    padding: 0;
+    background: none;
   }
   .page-note-toggle {
     position: relative;
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
+    width: auto;
+    height: auto;
+    display: inline-flex;
+    align-items: center;
     flex: none;
+    padding: 0;
+    line-height: 0;
     border: 0;
-    border-radius: 10px;
-    background: none;
+    border-radius: 0;
+    background: transparent;
   }
-  .page-note-toggle:hover { background: color-mix(in srgb, var(--color-primary-light) 55%, transparent); }
-  .page-note-toggle:active { background: var(--color-primary-light); }
+  .page-note-toggle:hover,
+  .page-note-toggle:active,
+  .page-note-toggle:focus-visible { background: transparent; }
+  .page-note-toggle:hover .page-note-crystal { filter: brightness(1.14); }
   .page-note-crystal {
-    width: 24px;
-    height: 34px;
+    width: 26px;
+    height: 38px;
     display: block;
     transition: transform 0.2s ease, filter 0.35s ease;
   }
@@ -363,44 +365,43 @@ const facets = [
   .page-note-hint {
     border: 0;
     background: none;
-    padding: 0 0 10px;
+    padding: 0;
     max-width: 240px;
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 0.08em;
     text-align: left;
-    color: var(--color-muted-foreground);
+    color: var(--color-primary);
+    opacity: 0.82;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
-  .page-note-hint {
-    text-shadow: 0 1px 3px color-mix(in srgb, var(--color-background) 80%, transparent);
-  }
-  .page-note-hint:hover { color: var(--color-foreground); }
+  .page-note-hint:hover { opacity: 1; color: var(--color-primary); }
   .page-note-hint[hidden] { display: none; }
 
-  /* Turnstile 的 invisible 挂载点：放在弹层里输入区上方，需要人机验证时在这里出现、可被读屏读到 */
+  /* Invisible Turnstile 没有可见验证码，挂载点不占高度。 */
   .page-note-turnstile {
-    display: flex;
-    justify-content: center;
-    flex: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
+    clip-path: inset(50%);
   }
   .page-note-turnstile:empty { display: none; }
 
-  /* 手机端：给页脚留一条不被水晶压住的安全带 */
+  :global(html) { scroll-padding-bottom: 88px; }
+  /* 手机端：弹层停在音乐按钮左侧，页脚文字可以滚到水晶上方 */
   @media (max-width: 700px) {
-    :global(body) { padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+    :global(html) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
     .page-note {
       left: 10px;
       bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--page-note-keyboard, 0px));
-      max-width: calc(100vw - 74px);
+      max-width: calc(100vw - 80px);
     }
     .page-note-panel {
-      bottom: 56px;
-      width: min(320px, calc(100vw - 24px));
+      bottom: 44px;
+      width: min(300px, calc(100vw - 90px));
       height: auto;
-      max-height: min(360px, calc(100dvh - var(--page-note-keyboard, 0px) - 150px));
+      max-height: min(358px, calc(100dvh - var(--page-note-keyboard, 0px) - 120px));
     }
     .page-note-list { padding: 14px 16px 4px; }
     .page-note-quiet { padding: 13px 16px 2px; }

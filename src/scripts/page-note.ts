@@ -83,7 +83,6 @@ function start(widget: HTMLElement) {
   let tokenHandlers: TokenHandlers | null = null;
   let turnstilePromise: Promise<TurnstileApi> | null = null;
 
-  const isDark = () => document.documentElement.classList.contains('dark');
   const isCoarse = () => window.matchMedia('(pointer: coarse)').matches;
   const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tooLongCopy = () => `这句太长了，最多 ${maxChars} 字。`;
@@ -267,9 +266,8 @@ function start(widget: HTMLElement) {
       if (widgetId) return;
       widgetId = api.render(turnstileSlot, {
         sitekey: siteKey,
-        appearance: 'interaction-only',
+        size: 'invisible',
         execution: 'execute',
-        theme: isDark() ? 'dark' : 'light',
         callback: (token: string) => {
           const handlers = tokenHandlers;
           tokenHandlers = null;
