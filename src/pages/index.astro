@@ -161,6 +161,8 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-
     .about-note h3 { font-size: 19px; margin-top: 14px; }
     .reading-note { padding-top: 0; }
     .recent-post h3 { font-size: 18px; gap: 15px; }
+    /* 手机端点按文章时的高亮反馈铺满全宽，不留左右白边 */
+    .recent-post > a:is(:active, .is-pressed) { box-shadow: -20px 0 0 var(--color-primary-light), 20px 0 0 var(--color-primary-light); }
     .photo-strip { grid-template-columns: 1fr; gap: 28px; }
     .photo-memory img { height: auto; aspect-ratio: 16 / 10; }
     .memory-grid { grid-template-columns: 1fr; gap: 28px; }
