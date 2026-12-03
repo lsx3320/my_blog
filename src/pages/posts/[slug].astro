@@ -50,7 +50,7 @@ const prevPost = currentIndex < sortedPosts.length - 1 ? sortedPosts[currentInde
 const nextPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} image={post.data.image} article>
+<BaseLayout title={post.data.title} description={post.data.description || undefined} image={post.data.image} article>
   <article class="article-shell page-wrap pt-10 pb-16">
     <a href="/posts" class="back-link">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
@@ -68,7 +68,7 @@ const nextPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
         <span class="cat">{post.data.category}</span>
       </div>
       <h1>{post.data.title}</h1>
-      <p class="desc">{post.data.description}</p>
+      {post.data.description && <p class="desc">{post.data.description}</p>}
     </header>
 
     {audioSources.length > 0 && <VoicePlayer sources={audioSources} title={post.data.title} />}
