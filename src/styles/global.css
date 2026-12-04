@@ -127,16 +127,14 @@ pre code { padding: 0; background: none; color: var(--color-foreground); font-si
 .memory:active,
 .pager-card.is-pressed,
 .pager-card:active { border-color: var(--color-primary); }
-/* 手机端点按时的绿色高亮铺满全宽：用 100vw 大跨度阴影，不依赖具体左右边距，
-   同时作用于 :active（快按/滑动）与 .is-pressed（长按），确保两种手势都通栏 */
+/* 手机端点按时的绿色高亮铺满全宽：用 100vw 扩散阴影铺满整屏，再用 clip-path 把上下裁到
+   本行高度，只留一条与行同高的通栏色带；同时作用于 :active（快按/滑动）与 .is-pressed（长按） */
 @media (max-width: 700px) {
   .recent-post > a:is(:active, .is-pressed),
   .post-item > a:is(:active, .is-pressed),
-  .reading-note > a:is(:active, .is-pressed),
-  .memory:is(:active, .is-pressed),
-  .pager-card:is(:active, .is-pressed),
-  .mobile-nav a:is(:active, .is-pressed) {
-    box-shadow: -100vw 0 0 0 var(--color-primary-light), 100vw 0 0 0 var(--color-primary-light);
+  .reading-note > a:is(:active, .is-pressed) {
+    box-shadow: 0 0 0 100vw var(--color-primary-light);
+    clip-path: inset(0 -100vw);
   }
 }
 .reveal { opacity: 1; }
