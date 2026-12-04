@@ -75,8 +75,6 @@ const categories = [...new Set(posts.map(post => post.data.category))];
     .post-item time { grid-column: 1/-1; }
     .post-summary h2 { font-size: 19px; }
     .post-arrow { margin-top: 28px; }
-    /* 手机端点按文章时的高亮反馈铺满全宽，不留左右白边 */
-    .post-item > a:is(:active, .is-pressed) { box-shadow: -20px 0 0 var(--color-primary-light), 20px 0 0 var(--color-primary-light); }
   }
 </style>
 <script>
