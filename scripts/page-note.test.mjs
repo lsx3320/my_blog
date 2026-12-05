@@ -140,7 +140,12 @@ test('页边留言已经接进全站布局，接口与 Turnstile 是公开配置
   assert.match(script, /0x4AAAAAAGXExZNv2PlwzTLo/);
   assert.match(script, /challenges\.cloudflare\.com\/turnstile/);
   assert.match(script, /execution: 'execute'/);
-  assert.match(script, /appearance: 'interaction-only'/);
+  assert.match(script, /size: 'invisible'/);
+  assert.doesNotMatch(script, /interaction-only/);
+  assert.match(component, /0x4AAAAAAGXExZNv2PlwzTLo/);
+  assert.match(component, /width: 26px/);
+  assert.match(component, /height: 38px/);
+  assert.doesNotMatch(component, /backdrop-filter/);
 
   const readme = read('README.md');
   assert.match(readme, /PUBLIC_TURNSTILE_SITE_KEY/);

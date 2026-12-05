@@ -100,11 +100,11 @@ Cloudflare Pages（静态，无需 wrangler 配置）：
 
 ## 页边留言（全站公屏）
 
-- 每页左下角一颗水晶，旁边写「留下一句」；点开是同一份全站留言流。收起状态不加底板，只对背后内容做轻虚化；fixed 定位会在左下角占一小块（手机上页脚另留了安全带），不会把整段正文长期盖住。
+- 每页左下角一颗水晶，旁边写「留下一句」；点开是同一份全站留言流。收起状态没有底板、留白或虚化。页脚底部留出空隙，最后一行可以滚到水晶上方。
 - 发留言一步完成：直接写，回车或「发送」；名字可选（「想写个名字的话」，按 Esc 收起后不带名字发送），不注册、不发邮箱、无可见验证码；最多 100 字（按码点算，emoji 也算一个字）。
 - 空列表时弹层只有输入区那么高；1–2 条时也按内容收缩，留言多了才限高滚动。
 - 手机软键盘弹出时用 `visualViewport` 把水晶和弹层抬到键盘上方；输入框字号 16px，避免 iOS 聚焦放大。
-- 后端：Cloudflare Worker `page-notes.15527759825.workers.dev`（`GET /notes`、`POST /notes`），人机验证用 Cloudflare Turnstile **invisible**（`appearance: 'interaction-only'` + `execution: 'execute'`）。
+- 后端：Cloudflare Worker `page-notes.15527759825.workers.dev`（`GET /notes`、`POST /notes`），人机验证用 Cloudflare Turnstile **invisible**（`size: 'invisible'` + `execution: 'execute'`）。公开 site key 已写在前端，可用 `PUBLIC_TURNSTILE_SITE_KEY` 覆盖。
 - 站点域名 `lushixiao.cn` 已在 Turnstile 域名单里；换域名时要在 Turnstile 后台补上，否则取不到 token。Worker 的 CORS 只允许 `lushixiao.cn`，所以 **Pages 预览域名下列表会加载失败（会显示一句很轻的提示），属于预期**，正式域名正常。
 - 发送失败会在输入框下方留一句很轻的提示：输入框为空时把原话放回去；如果已经在写下一句，原话会接在当前内容末尾，不会覆盖新输入。
 - 相关文件：`src/components/PageNote.astro`、`src/scripts/page-note.ts`、`src/lib/page-note.mjs`，测试在 `scripts/page-note.test.mjs`。
