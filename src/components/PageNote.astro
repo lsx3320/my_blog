@@ -110,8 +110,8 @@ const facets = [
     --note-cinnabar: #c23b22;
     --note-fill: var(--note-paper);
     --note-on-fill: var(--note-ink);
-    --note-dock: var(--note-ink);
-    --note-on-dock: var(--note-paper);
+    --note-dock: rgb(242 226 198 / 0.94);
+    --note-on-dock: var(--note-ink);
     --note-line: rgb(28 27 23 / 0.14);
     position: fixed;
     left: 20px;
@@ -341,7 +341,7 @@ const facets = [
   .page-note-status.is-error { color: var(--note-cinnabar); opacity: 1; }
   .page-note-status:empty { display: none; }
 
-  /* ===== 收起状态：墨色玻璃上的水晶 + 「留下一句」 ===== */
+  /* ===== 收起状态：浅色是透一点的宣纸，深色仍是墨 ===== */
   .page-note-dock {
     display: flex;
     align-items: center;
@@ -351,8 +351,12 @@ const facets = [
     border-radius: 16px;
     background: var(--note-dock);
     color: var(--note-on-dock);
-    border: 1px solid rgb(247 244 236 / 0.14);
-    box-shadow: 0 8px 18px rgb(28 27 23 / 0.16);
+    border: 1px solid rgb(28 27 23 / 0.14);
+    box-shadow: 0 8px 18px rgb(28 27 23 / 0.1);
+  }
+  .dark .page-note-dock {
+    border-color: rgb(247 244 236 / 0.16);
+    box-shadow: 0 10px 22px rgb(0 0 0 / 0.35);
   }
   .page-note-dock:has(.page-note-hint[hidden]) { padding-right: 4px; }
   .page-note-toggle {
@@ -367,8 +371,10 @@ const facets = [
     background: none;
     color: inherit;
   }
-  .page-note-toggle:hover { background: rgb(247 244 236 / 0.08); }
-  .page-note-toggle:active { background: rgb(247 244 236 / 0.14); }
+  .page-note-toggle:hover { background: rgb(28 27 23 / 0.06); }
+  .page-note-toggle:active { background: rgb(28 27 23 / 0.1); }
+  .dark .page-note-toggle:hover { background: rgb(247 244 236 / 0.08); }
+  .dark .page-note-toggle:active { background: rgb(247 244 236 / 0.14); }
   .page-note-crystal {
     width: 24px;
     height: 34px;
@@ -409,7 +415,7 @@ const facets = [
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .page-note-hint:hover { color: var(--note-paper); }
+  .page-note-hint:hover { color: var(--note-cinnabar); }
   .page-note-hint[hidden] { display: none; }
 
   /* Turnstile 的 invisible 挂载点：放在弹层里输入区上方，需要人机验证时在这里出现、可被读屏读到 */
