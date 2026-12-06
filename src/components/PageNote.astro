@@ -1,5 +1,6 @@
 ---
 import { MAX_NOTE_CHARS } from '../lib/page-note.mjs';
+import { NoteGlassDock, NoteGlassPanel } from './PageNoteGlass';
 
 // 公开配置：优先用 Pages 环境变量，未配置时脚本里内置公开默认值。
 // Turnstile site key 是公开值，不是密钥；secret 只存在 Worker 侧。
@@ -27,7 +28,7 @@ const facets = [
   data-site-key={siteKey}
   data-max-chars={MAX_NOTE_CHARS}
 >
-  <section class="page-note-panel" id="page-note-panel" data-panel role="dialog" tabindex="-1" aria-label="页边留言" aria-hidden="true">
+  <NoteGlassPanel client:load class="page-note-panel" id="page-note-panel" data-panel role="dialog" tabindex="-1" aria-label="页边留言" aria-hidden="true">
     <div class="page-note-list" data-list></div>
     <p class="page-note-quiet" data-quiet>想说的话直接写就好，不必留名字。</p>
     <div class="page-note-turnstile" data-turnstile></div>
@@ -63,9 +64,9 @@ const facets = [
       </div>
       <p class="page-note-status" data-status role="status" aria-live="polite"></p>
     </form>
-  </section>
+  </NoteGlassPanel>
 
-  <div class="page-note-dock">
+  <NoteGlassDock client:load class="page-note-dock">
     <button
       type="button"
       class="page-note-toggle"
@@ -81,7 +82,7 @@ const facets = [
       </svg>
     </button>
     <button type="button" class="page-note-hint" data-hint>留下一句</button>
-  </div>
+  </NoteGlassDock>
 
 
   <template data-note-template>
@@ -102,8 +103,16 @@ const facets = [
   import '../scripts/page-note.ts';
 </script>
 
-<style>
+<style is:global>
   .page-note {
+    --note-paper: #f7f4ec;
+    --note-ink: #1c1b17;
+    --note-cinnabar: #c23b22;
+    --note-fill: var(--note-paper);
+    --note-on-fill: var(--note-ink);
+    --note-dock: var(--note-ink);
+    --note-on-dock: var(--note-paper);
+    --note-line: rgb(28 27 23 / 0.14);
     position: fixed;
     left: 20px;
     bottom: calc(28px + env(safe-area-inset-bottom, 0px));
@@ -114,10 +123,18 @@ const facets = [
     width: max-content;
     max-width: calc(100vw - 96px);
     visibility: hidden;
+    color: var(--note-on-fill);
+  }
+  .dark .page-note {
+    --note-fill: #241f1a;
+    --note-on-fill: var(--note-paper);
+    --note-dock: #2a261f;
+    --note-on-dock: var(--note-paper);
+    --note-line: rgb(247 244 236 / 0.16);
   }
   .page-note[data-ready='1'] { visibility: visible; }
 
-  /* ===== 弹层：贴着水晶往上开，左边一条主色竖线 ===== */
+  /* ===== 弹层：贴着水晶往上开，左边一条朱砂线 ===== */
   .page-note-panel {
     position: absolute;
     left: 0;
@@ -127,18 +144,29 @@ const facets = [
     max-height: min(420px, calc(100dvh - 190px));
     display: flex;
     flex-direction: column;
-    background: var(--color-card);
-    border: 1px solid var(--color-border);
-    border-left: 2px solid var(--color-primary);
-    border-radius: 2px 8px 8px 2px;
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
+    background: var(--note-fill);
+    color: var(--note-on-fill);
+    border: 1px solid var(--note-line);
+    border-radius: 4px 12px 12px 4px;
+    box-shadow: 0 12px 28px rgb(28 27 23 / 0.14);
+    overflow: visible;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transform: translateY(8px);
     transform-origin: bottom left;
     transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+  }
+  .page-note-seal {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--note-cinnabar);
+    pointer-events: none;
   }
   .page-note.is-open .page-note-panel {
     opacity: 1;
@@ -157,25 +185,26 @@ const facets = [
     padding: 16px 18px 6px;
     display: flex;
     flex-direction: column;
-    background: var(--color-card);
+    background: transparent;
+    color: inherit;
   }
   .page-note.is-empty .page-note-list { display: none; }
 
   .page-note-item {
     padding: 10px 0 12px;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--note-line);
   }
   .page-note-item:first-child { padding-top: 2px; }
   .page-note-item:last-child { border-bottom: 0; }
   .page-note-item.is-new { animation: page-note-in 0.55s ease; }
   @keyframes page-note-in {
-    0% { opacity: 0; transform: translateY(6px); background: var(--color-primary-light); }
+    0% { opacity: 0; transform: translateY(6px); background: rgb(194 59 34 / 0.14); }
     100% { opacity: 1; transform: none; background: transparent; }
   }
   .page-note-text {
     font-size: 14px;
     line-height: 1.75;
-    color: var(--color-foreground);
+    color: inherit;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -186,8 +215,8 @@ const facets = [
     gap: 8px;
     margin-top: 6px;
     font-size: 11px;
-    color: var(--color-muted-foreground);
-    opacity: 0.8;
+    color: var(--note-on-fill);
+    opacity: 0.62;
   }
   .page-note-author {
     display: inline-flex;
@@ -198,7 +227,7 @@ const facets = [
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .page-note-author.is-host { color: var(--color-primary); opacity: 1; }
+  .page-note-author.is-host { color: var(--note-cinnabar); opacity: 1; }
   .page-note-author[hidden] { display: none; }
   .page-note-mini-slot { display: inline-flex; }
   .page-note-mini { width: 9px; height: 13px; display: block; flex: none; }
@@ -209,15 +238,16 @@ const facets = [
     padding: 14px 18px 2px;
     font-size: 12.5px;
     line-height: 1.65;
-    color: var(--color-muted-foreground);
+    color: var(--note-on-fill);
+    opacity: 0.72;
   }
   .page-note-quiet[hidden] { display: none; }
 
   .page-note-compose {
     flex: 0 0 auto;
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--note-line);
     padding: 10px 12px 10px;
-    background: var(--color-background);
+    background: transparent;
   }
   .page-note.is-empty .page-note-compose { border-top: 0; }
   .page-note-row {
@@ -236,10 +266,10 @@ const facets = [
     padding: 8px 4px 6px;
     font-size: 14px;
     line-height: 1.65;
-    color: var(--color-foreground);
+    color: inherit;
     outline: none;
   }
-  .page-note-input::placeholder { color: var(--color-muted-foreground); opacity: 0.8; }
+  .page-note-input::placeholder { color: var(--note-on-fill); opacity: 0.45; }
   .page-note-send {
     flex: none;
     height: 40px;
@@ -249,10 +279,10 @@ const facets = [
     border-radius: 6px;
     background: transparent;
     font-size: 13px;
-    color: var(--color-primary);
+    color: var(--note-cinnabar);
   }
-  .page-note-send:hover:not(:disabled) { background: var(--color-muted); }
-  .page-note-send:active:not(:disabled) { background: var(--color-primary-light); }
+  .page-note-send:hover:not(:disabled) { background: rgb(194 59 34 / 0.12); }
+  .page-note-send:active:not(:disabled) { background: rgb(194 59 34 / 0.2); }
   .page-note-send:disabled { opacity: 0.4; cursor: default; }
   .page-note-tools {
     display: flex;
@@ -267,7 +297,8 @@ const facets = [
     border: 0;
     background: transparent;
     font-size: 12px;
-    color: var(--color-muted-foreground);
+    color: var(--note-on-fill);
+    opacity: 0.62;
   }
   .page-note-name-toggle {
     height: 28px;
@@ -275,51 +306,55 @@ const facets = [
     border-radius: 4px;
     text-align: left;
   }
-  .page-note-name-toggle:hover { color: var(--color-primary); }
-  .page-note-name-toggle:active { background: var(--color-primary-light); }
+  .page-note-name-toggle:hover { color: var(--note-cinnabar); opacity: 1; }
+  .page-note-name-toggle:active { background: rgb(194 59 34 / 0.12); }
   .page-note-name-toggle[hidden] { display: none; }
   .page-note-name {
     display: block;
     width: 100%;
     height: 32px;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--note-line);
     font-size: 12px;
-    color: var(--color-foreground);
+    color: inherit;
+    opacity: 1;
     outline: none;
   }
-  .page-note-name:focus { border-bottom-color: var(--color-primary); }
+  .page-note-name:focus { border-bottom-color: var(--note-cinnabar); }
   .page-note-name[hidden] { display: none; }
   .page-note-count {
     font-size: 11px;
-    color: var(--color-muted-foreground);
+    color: var(--note-on-fill);
     opacity: 0;
     min-width: 3em;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
   .page-note-count.is-visible { opacity: 0.75; }
-  .page-note-count.is-limit { color: var(--color-accent); opacity: 1; }
+  .page-note-count.is-limit { color: var(--note-cinnabar); opacity: 1; }
   .page-note-status {
     margin: 2px 4px 0;
     font-size: 11.5px;
     line-height: 1.55;
-    color: var(--color-muted-foreground);
+    color: var(--note-on-fill);
+    opacity: 0.72;
   }
-  .page-note-status.is-error { color: var(--color-accent); }
+  .page-note-status.is-error { color: var(--note-cinnabar); opacity: 1; }
   .page-note-status:empty { display: none; }
 
-  /* ===== 收起状态：只有水晶 + 「留下一句」，不加白底/留白 ===== */
+  /* ===== 收起状态：墨色玻璃上的水晶 + 「留下一句」 ===== */
   .page-note-dock {
     display: flex;
-    align-items: flex-end;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
-    border-radius: 14px;
-    /* 不加底色/白板，只把背后的内容轻轻虚化：页面底色上看不出来，
-       压到照片和正文上时「留下一句」仍然能读清，不会和正文叠成一团。 */
-    backdrop-filter: blur(10px) saturate(1.05);
-    -webkit-backdrop-filter: blur(10px) saturate(1.05);
+    padding: 4px 14px 4px 4px;
+    border-radius: 16px;
+    background: var(--note-dock);
+    color: var(--note-on-dock);
+    border: 1px solid rgb(247 244 236 / 0.14);
+    box-shadow: 0 8px 18px rgb(28 27 23 / 0.16);
   }
+  .page-note-dock:has(.page-note-hint[hidden]) { padding-right: 4px; }
   .page-note-toggle {
     position: relative;
     width: 48px;
@@ -328,11 +363,12 @@ const facets = [
     place-items: center;
     flex: none;
     border: 0;
-    border-radius: 10px;
+    border-radius: 12px;
     background: none;
+    color: inherit;
   }
-  .page-note-toggle:hover { background: color-mix(in srgb, var(--color-primary-light) 55%, transparent); }
-  .page-note-toggle:active { background: var(--color-primary-light); }
+  .page-note-toggle:hover { background: rgb(247 244 236 / 0.08); }
+  .page-note-toggle:active { background: rgb(247 244 236 / 0.14); }
   .page-note-crystal {
     width: 24px;
     height: 34px;
@@ -363,20 +399,17 @@ const facets = [
   .page-note-hint {
     border: 0;
     background: none;
-    padding: 0 0 10px;
+    padding: 0 2px 0 0;
     max-width: 240px;
     font-size: 13px;
     line-height: 1.5;
     text-align: left;
-    color: var(--color-muted-foreground);
+    color: var(--note-on-dock);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .page-note-hint {
-    text-shadow: 0 1px 3px color-mix(in srgb, var(--color-background) 80%, transparent);
-  }
-  .page-note-hint:hover { color: var(--color-foreground); }
+  .page-note-hint:hover { color: var(--note-paper); }
   .page-note-hint[hidden] { display: none; }
 
   /* Turnstile 的 invisible 挂载点：放在弹层里输入区上方，需要人机验证时在这里出现、可被读屏读到 */
@@ -390,7 +423,7 @@ const facets = [
 
   /* 手机端：给页脚留一条不被水晶压住的安全带 */
   @media (max-width: 700px) {
-    :global(body) { padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+    body { padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
     .page-note {
       left: 10px;
       bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--page-note-keyboard, 0px));
@@ -406,6 +439,11 @@ const facets = [
     .page-note-quiet { padding: 13px 16px 2px; }
     .page-note-input, .page-note-name { font-size: 16px; }
     .page-note-hint { font-size: 12px; max-width: none; }
+  }
+
+  .page-note :focus-visible {
+    outline: 2px solid var(--note-cinnabar);
+    outline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {
