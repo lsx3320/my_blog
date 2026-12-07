@@ -1,13 +1,13 @@
 import { GlassButton } from '@/components/liquid-glass'
 
-// Light rest is a warm paper wash. Near-white #f7f4ec is cooled to grey by the
-// glass, so the fill starts a little deeper and still reads as paper. Ink icons
-// stay readable. Dark rest stays ink. Playing is cinnabar in both themes.
+// Light rest is a pale celadon wash, rgb(238 243 239) at 0.94 so the glass tint
+// still reads as coloured and not as flat white. Ink icons stay readable. Dark
+// rest stays ink. Playing is cinnabar in both themes.
 const glass =
-  'music-glass !size-11 !p-0 !bg-[rgb(242_226_198/0.94)] !text-[#1c1b17] !border-[#1c1b17]/16 ' +
+  'music-glass !size-11 !p-0 !bg-[rgb(238_243_239/0.94)] !text-[#1c1b17] !border-[#1c1b17]/16 ' +
   '!shadow-[0_8px_18px_rgb(28_27_23/0.12)] ' +
   'dark:!bg-[#1c1b17] dark:!text-[#f7f4ec] dark:!border-[#f7f4ec]/18 dark:!shadow-[0_10px_22px_rgb(0_0_0/0.38)] ' +
-  'aria-[pressed=false]:hover:!bg-[rgb(232_210_170/0.96)] dark:aria-[pressed=false]:hover:!bg-[#2a261f] ' +
+  'aria-[pressed=false]:hover:!bg-[rgb(223_233_225/0.96)] dark:aria-[pressed=false]:hover:!bg-[#2a261f] ' +
   'aria-pressed:!bg-[#c23b22] aria-pressed:!text-[#f7f4ec] aria-pressed:!border-[#8d2918] ' +
   'dark:aria-pressed:!bg-[#c23b22] dark:aria-pressed:!text-[#f7f4ec] ' +
   'focus-visible:!ring-[#c23b22] focus-visible:!ring-offset-2 focus-visible:!ring-offset-[#f7f4ec] ' +

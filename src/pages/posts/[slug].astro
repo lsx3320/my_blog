@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import VoicePlayer from '../../components/VoicePlayer.astro';
 import fs from 'node:fs';
 import Comment from '../../components/Comment.astro';
+import GlassHostLayer from '../../components/GlassHostLayer';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -157,13 +158,15 @@ const nextPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
         <div class="flex items-center gap-3">
           <button
             id="copy-article-link"
-            class="px-4 py-2 text-sm border border-[var(--color-border)] rounded-md text-[var(--color-muted-foreground)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+            class="copy-link"
+            data-glass-host
           >
-            复制链接
+            <span id="copy-link-label">复制链接</span>
           </button>
           <span id="copy-link-status" class="sr-only" role="status"></span>
         </div>
       </div>
+      <GlassHostLayer client:load targets={[{ selector: '#copy-article-link', material: 'tinted', swell: true, pull: false }]} />
     </div>
 
     <!-- Prev/Next navigation -->
@@ -209,6 +212,21 @@ const nextPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
   .article-tags span { padding: 5px 12px; font-size: 13px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted-foreground); }
   .reading-layout { max-width: 740px; margin-inline: auto; }
   .article-end { max-width: 800px; margin-inline: auto; }
+  /* 文末「复制链接」：青瓷玻璃胶囊。这里的底色是引擎的取样源，也是没有 WebGL2 时的回退。 */
+  .copy-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 40px; padding: 8px 18px;
+    font-size: 14px;
+    color: #1c1b17;
+    background: rgb(238 243 239 / 0.94);
+    border: 0; border-radius: 999px; cursor: pointer;
+    transition: background-color .2s ease, color .2s ease;
+  }
+  .copy-link:hover { background: rgb(223 233 225 / 0.96); }
+  :global(.dark) .copy-link { background: #1c1b17; color: #f7f4ec; }
+  :global(.dark) .copy-link:hover { background: #2a261f; }
+  /* 引擎会给玻璃宿主清掉 border 与 box-shadow，焦点只能靠 outline。 */
+  .copy-link:focus-visible { outline: 2px solid #c23b22; outline-offset: 4px; }
   .toc-scroll { max-height: calc(100vh - 145px); overflow-y: auto; padding-right: 10px; }
   @media (min-width: 1024px) {
     .reading-layout.has-toc { display: grid; grid-template-columns: 210px minmax(0, 740px); gap: 50px; max-width: none; }
@@ -403,14 +421,16 @@ const nextPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
       headings.forEach(heading => tocObserver!.observe(heading));
     }
     const copy = document.querySelector<HTMLButtonElement>('#copy-article-link');
+    // 文字写在里面的 span 上：按钮本身是玻璃宿主，直接改它的 textContent 会把玻璃画布一起删掉。
+    const copyLabel = document.querySelector<HTMLElement>('#copy-link-label');
     if (copy) copy.onclick = async () => {
       const status = document.getElementById('copy-link-status');
       try {
         await navigator.clipboard.writeText(location.href);
-        copy.textContent = '已复制';
+        if (copyLabel) copyLabel.textContent = '已复制';
         if (status) status.textContent = '文章链接已复制';
       } catch {
-        copy.textContent = '复制失败，重试';
+        if (copyLabel) copyLabel.textContent = '复制失败，重试';
         if (status) status.textContent = '无法复制，请复制浏览器地址栏中的链接。';
       }
     };

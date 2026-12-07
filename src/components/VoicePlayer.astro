@@ -3,6 +3,8 @@
  * 文章语音播报：文章页底部迷你播放条。
  * sources: 按顺序播放的 MP3 地址（一篇长文可能被切成多段）
  */
+import GlassHostLayer from './GlassHostLayer';
+
 interface Props {
   sources: string[];
   title: string;
@@ -12,7 +14,7 @@ const isSegmented = sources.length > 1;
 ---
 
 <div class="vp-root">
-  <button id="vp-open" type="button" aria-pressed="false" aria-expanded="false" aria-controls="vp-panel" title="语音播报">
+  <button id="vp-open" type="button" aria-pressed="false" aria-expanded="false" aria-controls="vp-panel" title="语音播报" data-glass-host>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="ico-24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10v4M7 7v10M11 4v16M15 7v10M19 10v4"/></svg>
     <span class="vp-label">语音播报</span>
   </button>
@@ -38,7 +40,7 @@ const isSegmented = sources.length > 1;
     <div class="vp-controls">
       <button id="vp-speed" type="button" class="vp-speed" title="播放速度" aria-label="播放速度">1.5×</button>
       <span class="vp-spacer" aria-hidden="true"></span>
-      <button id="vp-play" type="button" class="vp-play" aria-label="播放">
+      <button id="vp-play" type="button" class="vp-play" aria-label="播放" data-glass-host>
         <svg id="vp-ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="ico-24"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"/></svg>
         <svg id="vp-ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="ico-24 hidden"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
       </button>
@@ -50,22 +52,30 @@ const isSegmented = sources.length > 1;
     <p id="vp-status" class="vp-status" role="status"></p>
   </section>
 </div>
+<GlassHostLayer client:load targets={[
+  { selector: '#vp-open', material: 'tinted', swell: true, pull: false },
+  { selector: '#vp-play', material: 'tinted', swell: true, pull: false },
+]} />
 
 <style>
-  /* 入口：带图标的胶囊按钮，放在标题下第一眼（居中）；播放面板跟随其后，不悬浮 */
+  /* 入口：青瓷玻璃胶囊。底色是引擎的取样源，也是没有 WebGL2 时的回退。 */
   .vp-root { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; margin-bottom: 2.5rem; }
   #vp-open {
     display: inline-flex; align-items: center; gap: 0.5rem;
     min-height: 44px; padding: 9px 18px;
     font-family: var(--font-sans); font-size: 14px; font-weight: 600;
-    color: var(--color-primary);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    color: #1c1b17;
+    background: rgb(238 243 239 / 0.94);
+    border: 0;
     border-radius: 999px; cursor: pointer;
-    transition: background-color .2s, border-color .2s, color .2s;
+    transition: background-color .2s, color .2s;
   }
-  #vp-open:hover { border-color: var(--color-primary); }
-  #vp-open[aria-pressed="true"] { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+  #vp-open:hover { background: rgb(223 233 225 / 0.96); }
+  /* 播放中：朱砂，跟音乐按钮的播放态同一套语言 */
+  #vp-open[aria-pressed="true"] { background: #c23b22; color: #f7f4ec; }
+  :global(.dark) #vp-open { background: #1c1b17; color: #f7f4ec; }
+  :global(.dark) #vp-open:hover { background: #2a261f; }
+  :global(.dark) #vp-open[aria-pressed="true"] { background: #c23b22; color: #f7f4ec; }
   #vp-open .ico-24 { width: 17px; height: 17px; }
 
   /* 非悬浮：面板在文档流内占位，居中固定在页面中间 */
@@ -116,13 +126,19 @@ const isSegmented = sources.length > 1;
     padding: 0.25rem 0.65rem; cursor: pointer;
   }
   .vp-speed:hover { color: var(--color-primary); border-color: var(--color-primary); }
+  /* 播放键是面板里唯一一颗玻璃：浅色青瓷、播放中朱砂，跟打开键同一套语言。
+     底色是引擎的取样源，也是没有 WebGL2 时的回退；hover 的放大交给引擎，CSS 不再叠一层 transform。 */
   .vp-play {
     display: grid; place-items: center; width: 44px; height: 44px;
-    border-radius: 50%; border: none; cursor: pointer;
-    background: var(--color-primary); color: var(--color-background);
-    transition: transform .15s;
+    border-radius: 50%; border: 0; cursor: pointer;
+    background: rgb(238 243 239 / 0.94); color: #1c1b17;
+    transition: background-color .2s, color .2s;
   }
-  .vp-play:hover { transform: scale(1.06); }
+  .vp-play:hover { background: rgb(223 233 225 / 0.96); }
+  .vp-play[data-state="playing"] { background: #c23b22; color: #f7f4ec; }
+  :global(.dark) .vp-play { background: #1c1b17; color: #f7f4ec; }
+  :global(.dark) .vp-play:hover { background: #2a261f; }
+  :global(.dark) .vp-play[data-state="playing"] { background: #c23b22; color: #f7f4ec; }
   .vp-stop {
     display: grid; place-items: center; width: 34px; height: 34px;
     border: 1px solid var(--color-border); border-radius: 50%;
@@ -208,6 +224,9 @@ const isSegmented = sources.length > 1;
         icoPlay.classList.toggle('hidden', playing);
         icoPause.classList.toggle('hidden', !playing);
         playBtn.setAttribute('aria-label', playing ? '暂停' : '播放');
+        // 玻璃引擎只盯着 aria-pressed/data-state 这类属性变色，aria-label 不在观察列表里，
+        // 所以播放态再用 data-state 说一次，玻璃才会跟着从青瓷翻成朱砂。
+        playBtn.dataset.state = playing ? 'playing' : 'paused';
         openBtn.setAttribute('aria-pressed', String(playing));
       };
       const renderSeg = () => {

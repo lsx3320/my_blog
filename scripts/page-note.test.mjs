@@ -127,7 +127,10 @@ test('页边留言已经接进全站布局，接口与 Turnstile 是公开配置
   const component = read(componentPath);
   assert.match(component, /page-note-panel/);
   assert.match(component, /想说的话直接写就好，不必留名字。/);
-  assert.match(component, /留下一句/);
+  // 收起态只留一颗水晶，不再带「留下一句」文字按钮。
+  assert.doesNotMatch(component, /留下一句/);
+  assert.doesNotMatch(component, /data-hint/);
+  assert.match(component, /aria-label="打开页边留言"/);
   assert.match(component, /说一句…/);
   assert.match(component, /viewBox="0 0 214 304"/);
   assert.match(component, /#87cbb5/);

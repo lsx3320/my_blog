@@ -60,7 +60,6 @@ function start(widget: HTMLElement) {
   const input = pick<HTMLTextAreaElement>('[data-input]');
   const sendButton = pick<HTMLButtonElement>('[data-send]');
   const toggle = pick<HTMLButtonElement>('[data-toggle]');
-  const hint = pick<HTMLButtonElement>('[data-hint]');
   const nameToggle = pick<HTMLButtonElement>('[data-name-toggle]');
   const nameField = pick<HTMLInputElement>('[data-name]');
   const countEl = pick<HTMLElement>('[data-count]');
@@ -173,7 +172,6 @@ function start(widget: HTMLElement) {
     panel.setAttribute('aria-hidden', String(!open));
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? '收起页边留言' : '打开页边留言');
-    hint.hidden = open;
     try {
       sessionStorage.setItem(storageKey, open ? '1' : '0');
     } catch {
@@ -410,7 +408,6 @@ function start(widget: HTMLElement) {
   }
 
   toggle.addEventListener('click', () => setOpen(!open));
-  hint.addEventListener('click', () => setOpen(true));
   nameToggle.addEventListener('click', () => {
     nameField.hidden = false;
     nameToggle.hidden = true;
@@ -450,7 +447,7 @@ function start(widget: HTMLElement) {
   });
 
   // 首次进入默认收起；同一次浏览会话内按上次状态恢复。
-  // 不跨会话记忆：读者再次打开网站时，先看到的是收起的水晶和「留下一句」。
+  // 不跨会话记忆：读者再次打开网站时，先看到的是收起的水晶。
   try {
     open = sessionStorage.getItem(storageKey) === '1';
   } catch {

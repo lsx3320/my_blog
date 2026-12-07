@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 import { photos } from '../data/photos';
 import { readPublicImage } from '../lib/local-image.mjs';
 import { contentImageUrl } from '../lib/image-cdn.mjs';
+import GlassHostLayer from '../components/GlassHostLayer';
 const avatarPath = '/gallery/mp3/image.webp';
 const wechatQrPath = '/gallery/mp3/wx.webp';
 const avatar = await readPublicImage(avatarPath);
@@ -134,7 +135,7 @@ const socialLinks = [
   <!-- 微信二维码弹窗 -->
   <div id="wechat-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm">
     <div class="relative bg-[var(--color-card)] rounded-lg shadow-lg p-6 max-w-sm mx-4">
-      <button id="close-modal" type="button" aria-label="关闭" class="absolute top-3 right-3 w-11 h-11 rounded-full bg-[var(--color-muted)] flex items-center justify-center hover:bg-[var(--color-border)] transition-colors">
+      <button id="close-modal" type="button" aria-label="关闭" class="modal-close" data-glass-host>
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -211,4 +212,21 @@ const socialLinks = [
     }
     })();
   </script>
+  <GlassHostLayer client:load targets={[{ selector: '#close-modal', material: 'tinted', swell: true, pull: false }]} />
 </BaseLayout>
+
+<style>
+  /* 微信弹层的关闭键：青瓷玻璃圆键。底色是引擎的取样源，也是没有 WebGL2 时的回退。 */
+  .modal-close {
+    position: absolute; top: 12px; right: 12px; width: 44px; height: 44px;
+    display: grid; place-items: center; border-radius: 50%;
+    border: 0; cursor: pointer; color: #1c1b17;
+    background: rgb(238 243 239 / 0.94);
+    transition: background-color .2s, color .2s;
+  }
+  .modal-close:hover { background: rgb(223 233 225 / 0.96); }
+  :global(.dark) .modal-close { background: #1c1b17; color: #f7f4ec; }
+  :global(.dark) .modal-close:hover { background: #2a261f; }
+  /* 引擎会给玻璃宿主清掉 border 与 box-shadow，焦点只能靠 outline。 */
+  .modal-close:focus-visible { outline: 2px solid #c23b22; outline-offset: 3px; }
+</style>

@@ -10,6 +10,7 @@ const photos = await Promise.all(photoList.map(async (photo) => ({
   src: contentImageUrl(photo.src),
 })));
 import { ArrowUpRight, ArrowLeft, ArrowRight, X } from 'lucide-astro';
+import GlassHostLayer from '../components/GlassHostLayer';
 ---
 <BaseLayout title="相册" description="卢仕潇的个人相册：路上的风景，熟悉的面孔，记得住的日子。">
   <div class="page-wrap">
@@ -26,14 +27,19 @@ import { ArrowUpRight, ArrowLeft, ArrowRight, X } from 'lucide-astro';
         </figure>)}</div>
       </section>)}
       <dialog id="lightbox" aria-label="照片浏览" aria-describedby="lightbox-title">
-        <div class="lightbox-toolbar"><span id="lightbox-counter"></span><button class="lightbox-button" id="lightbox-close" aria-label="关闭照片" title="关闭照片"><X /></button></div>
+        <div class="lightbox-toolbar"><span id="lightbox-counter"></span><button class="lightbox-button" id="lightbox-close" aria-label="关闭照片" title="关闭照片" data-glass-host><X /></button></div>
         <div class="lightbox-stage">
           <img id="lightbox-img" alt="" decoding="async" draggable="false" />
-          <button class="lightbox-button lightbox-arrow lightbox-prev" id="lightbox-prev" aria-label="上一张照片" title="上一张照片"><ArrowLeft /></button>
-          <button class="lightbox-button lightbox-arrow lightbox-next" id="lightbox-next" aria-label="下一张照片" title="下一张照片"><ArrowRight /></button>
+          <button class="lightbox-button lightbox-arrow lightbox-prev" id="lightbox-prev" aria-label="上一张照片" title="上一张照片" data-glass-host><ArrowLeft /></button>
+          <button class="lightbox-button lightbox-arrow lightbox-next" id="lightbox-next" aria-label="下一张照片" title="下一张照片" data-glass-host><ArrowRight /></button>
         </div>
         <p id="lightbox-title" aria-live="polite"></p>
       </dialog>
+      <GlassHostLayer client:load targets={[
+        { selector: '#lightbox-close', material: 'clear', tint: 0.34 },
+        { selector: '#lightbox-prev', material: 'clear', tint: 0.34 },
+        { selector: '#lightbox-next', material: 'clear', tint: 0.34 },
+      ]} />
     </photo-gallery>
   </div>
 </BaseLayout>
@@ -86,20 +92,20 @@ import { ArrowUpRight, ArrowLeft, ArrowRight, X } from 'lucide-astro';
     text-align: center; font-size: 15px;
     background: linear-gradient(to top, rgba(14,19,17,.78), rgba(14,19,17,0));
   }
+  /* 三键是 clear 玻璃：照片从玻璃里透过来，只上一层很薄的墨色，保证白箭头在任何照片上都读得清。 */
   .lightbox-button {
     width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
-    flex-shrink: 0; color: inherit;
+    flex-shrink: 0; color: #f4f7f5; background: rgba(14,19,17,.42);
+    /* 引擎画 clear 玻璃时优先读这个变量：让玻璃固定成墨色，而不是跟着照片明暗翻字色。 */
+    --glass-tint: #0e1311;
   }
-  .lightbox-button:hover { background: #34423b; }
+  /* 玻璃在亮照片上会发亮，白箭头靠一圈暗影保证在任何底色上都读得清。 */
+  .lightbox-button svg { filter: drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
   .lightbox-button:focus-visible { outline-color: white; }
   /* 箭头浮在图片两侧，不占图片宽度 */
   .lightbox-arrow {
     position: absolute; top: 50%; transform: translateY(-50%);
-    background: rgba(20,28,25,.5);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    border: 1px solid rgba(244,247,245,.16);
   }
-  .lightbox-arrow:hover { background: rgba(52,66,59,.85); }
   .lightbox-prev { left: max(10px, env(safe-area-inset-left, 0px)); }
   .lightbox-next { right: max(10px, env(safe-area-inset-right, 0px)); }
   @media (max-width: 700px) {

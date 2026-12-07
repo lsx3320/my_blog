@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { getCollection, render } from 'astro:content';
 import { readPublicImage } from '../lib/local-image.mjs';
 import { contentImageUrl } from '../lib/image-cdn.mjs';
+import GlassHostLayer from '../components/GlassHostLayer';
 
 const allMoments = await getCollection('moments');
 const moments = allMoments.sort((a, b) => {
@@ -113,12 +114,13 @@ const moments = allMoments.sort((a, b) => {
   <!-- Lightbox -->
   <div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="放大的照片" class="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
     <img id="lightbox-img" src="" alt="" class="max-w-[90vw] max-h-[90vh] object-contain scale-90 transition-transform duration-300" />
-    <button id="lightbox-close" type="button" aria-label="关闭照片" class="absolute top-4 right-4 w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+    <button id="lightbox-close" type="button" aria-label="关闭照片" class="moment-close" data-glass-host>
       <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>
   </div>
+  <GlassHostLayer client:load targets={[{ selector: '#lightbox-close', material: 'tinted', swell: true, pull: false }]} />
 </BaseLayout>
 
 <script is:inline data-astro-rerun>
@@ -205,6 +207,16 @@ const moments = allMoments.sort((a, b) => {
 </script>
 
 <style>
+  /* 照片放大层的关闭键：青瓷玻璃圆键。纯黑底上 clear 玻璃会取成灰白片、白叉看不清，
+     所以这里用 tinted 青瓷配墨叉，跟站内其它小控件同一套。底色也是无 WebGL2 时的回退。 */
+  .moment-close {
+    position: absolute; top: 1rem; right: 1rem; width: 44px; height: 44px;
+    display: grid; place-items: center; border-radius: 50%;
+    border: 0; cursor: pointer; color: #1c1b17;
+    background: rgb(238 243 239 / 0.94);
+    transition: background-color .2s, color .2s;
+  }
+  .moment-close:hover { background: rgb(223 233 225 / 0.96); }
   .moment-zoom { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
   .like-btn {
     -webkit-tap-highlight-color: transparent;

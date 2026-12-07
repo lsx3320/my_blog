@@ -81,7 +81,6 @@ const facets = [
         {facets.map(([fill, d]) => <path fill={fill} d={d} />)}
       </svg>
     </button>
-    <button type="button" class="page-note-hint" data-hint>留下一句</button>
   </NoteGlassDock>
 
 
@@ -110,7 +109,7 @@ const facets = [
     --note-cinnabar: #c23b22;
     --note-fill: var(--note-paper);
     --note-on-fill: var(--note-ink);
-    --note-dock: rgb(242 226 198 / 0.94);
+    --note-dock: rgb(238 243 239 / 0.94);
     --note-on-dock: var(--note-ink);
     --note-line: rgb(28 27 23 / 0.14);
     position: fixed;
@@ -345,9 +344,8 @@ const facets = [
   .page-note-dock {
     display: flex;
     align-items: center;
-    gap: 8px;
     min-width: 0;
-    padding: 4px 14px 4px 4px;
+    padding: 4px;
     border-radius: 16px;
     background: var(--note-dock);
     color: var(--note-on-dock);
@@ -358,7 +356,6 @@ const facets = [
     border-color: rgb(247 244 236 / 0.16);
     box-shadow: 0 10px 22px rgb(0 0 0 / 0.35);
   }
-  .page-note-dock:has(.page-note-hint[hidden]) { padding-right: 4px; }
   .page-note-toggle {
     position: relative;
     width: 48px;
@@ -402,22 +399,6 @@ const facets = [
     100% { transform: scale(1.85); opacity: 0; }
   }
 
-  .page-note-hint {
-    border: 0;
-    background: none;
-    padding: 0 2px 0 0;
-    max-width: 240px;
-    font-size: 13px;
-    line-height: 1.5;
-    text-align: left;
-    color: var(--note-on-dock);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .page-note-hint:hover { color: var(--note-cinnabar); }
-  .page-note-hint[hidden] { display: none; }
-
   /* Turnstile 的 invisible 挂载点：放在弹层里输入区上方，需要人机验证时在这里出现、可被读屏读到 */
   .page-note-turnstile {
     display: flex;
@@ -444,7 +425,6 @@ const facets = [
     .page-note-list { padding: 14px 16px 4px; }
     .page-note-quiet { padding: 13px 16px 2px; }
     .page-note-input, .page-note-name { font-size: 16px; }
-    .page-note-hint { font-size: 12px; max-width: none; }
   }
 
   .page-note :focus-visible {
