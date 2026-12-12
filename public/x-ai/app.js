@@ -2,7 +2,9 @@
 // 替换 posts.json 即可更新。对象形如 { title, timezone, posts }，也接受纯数组。
 // 每条：id, date, author, url, lang, summary?, original?, translation_zh?, excerpted?, comment_zh?, likes?, bookmarks?
 // date 用北京时间，"YYYY-MM-DD HH:mm" 或 "YYYY-MM-DD"。按日期分组，新的日期在前，同一天保持数组顺序。
-// original / translation_zh / comment_zh 为空或省略时不渲染该区块。excerpted 为 true 时在原文旁标「节选」。
+// original / translation_zh / comment_zh 为空或省略时不渲染该区块。
+// excerpted 为 true 时在原文旁标「节选」；原文里已经有「（节选）」则不再标第二次。
+// lang 为 ja / es 等时保留该语言，不标成中文。筛选：全部、中文、English，其余归入「其他」。
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
@@ -108,8 +110,18 @@ function rangeLabel(rows) {
   return `${span} · 北京时间 · 共 ${rows.length} 篇`;
 }
 
+const LANG_LABEL = { zh: '中文', en: 'EN', ja: '日文', es: '西班牙文' };
+
+function quoteLang(code) {
+  if (code === 'zh') return 'zh-CN';
+  if (code === 'en' || code === 'ja' || code === 'es') return code;
+  return typeof code === 'string' && /^[a-z]{2}(?:-[A-Za-z0-9]+)?$/.test(code) ? code : '';
+}
+
 function visible(post) {
-  return lang === 'all' || post.lang === lang;
+  if (lang === 'all') return true;
+  if (lang === 'other') return post.lang !== 'zh' && post.lang !== 'en';
+  return post.lang === lang;
 }
 
 function externalLink(node, href) {
@@ -123,10 +135,12 @@ function renderQuote(post) {
   if (!original) return null;
   const section = el('section', 'block');
   const label = el('h3', 'block-label', '原文');
-  if (post.excerpted === true) label.append(el('span', 'excerpt-mark', '节选'));
+  const markedInText = original.includes('（节选）');
+  if (post.excerpted === true && !markedInText) label.append(el('span', 'excerpt-mark', '节选'));
   const quote = document.createElement('blockquote');
   quote.className = 'original';
-  quote.lang = post.lang === 'en' ? 'en' : 'zh-CN';
+  const language = quoteLang(post.lang);
+  if (language) quote.lang = language;
   quote.append(el('p', null, original));
   const author = text(post.author);
   if (author) quote.append(el('footer', 'attribution', `— ${author}`));
@@ -154,7 +168,7 @@ function renderComment(post) {
 
 function renderPost(post) {
   const item = el('li', 'post');
-  if (post.lang === 'en' || post.lang === 'zh') item.dataset.lang = post.lang;
+  if (typeof post.lang === 'string' && post.lang) item.dataset.lang = post.lang;
 
   const meta = el('div', 'post-meta');
   const authorName = text(post.author) || '未知作者';
@@ -169,9 +183,8 @@ function renderPost(post) {
     if (day) node.dateTime = `${day}T${time}`;
     meta.append(node);
   }
-  if (post.lang === 'en' || post.lang === 'zh') {
-    meta.append(el('span', 'lang-chip', post.lang === 'zh' ? '中文' : 'EN'));
-  }
+  const langLabel = LANG_LABEL[post.lang] || (typeof post.lang === 'string' && post.lang ? post.lang : '');
+  if (langLabel) meta.append(el('span', 'lang-chip', langLabel));
   item.append(meta);
 
   const summary = text(post.summary);
@@ -252,9 +265,10 @@ async function load() {
   titleEl.textContent = title;
   document.title = `${title} | 卢仕潇的博客`;
   rangeEl.textContent = rangeLabel(posts);
-  const tally = { all: posts.length, zh: 0, en: 0 };
+  const tally = { all: posts.length, zh: 0, en: 0, other: 0 };
   for (const post of posts) {
     if (post.lang === 'zh' || post.lang === 'en') tally[post.lang] += 1;
+    else tally.other += 1;
   }
   for (const [key, value] of Object.entries(tally)) {
     const slot = document.querySelector(`[data-count="${key}"]`);
