@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 自动化帖子 | 卢仕潇的博客</title>
+<meta name="description" content="X 上关于 AI 任务自动化与 AI agents 的帖子，按北京时间分日列出。原文、译文和评论随数据文件出现在页面上。">
+<link rel="canonical" href="https://lushixiao.cn/x-ai/">
+<meta property="og:title" content="AI 自动化帖子">
+<meta property="og:description" content="X 上关于 AI 任务自动化与 AI agents 的帖子，按北京时间分日列出。">
+<meta property="og:url" content="https://lushixiao.cn/x-ai/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lushixiao.cn/og-default.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>
+(() => {
+  let theme;
+  try { theme = localStorage.getItem('theme'); } catch {}
+  const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.toggle('light', !dark);
+})();
+</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#list">跳到正文</a>
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="back" href="/">返回博客</a>
+    <button id="theme-toggle" class="icon-button" type="button" aria-label="切换主题">
+      <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.5 2.4a8.8 8.8 0 1 0 7.1 12.6A8.2 8.2 0 1 1 14.5 2.4z"/></svg>
+      <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6l-1.6 1.6"/></g></svg>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <header class="page-head">
+    <p class="eyebrow">X · AI AGENTS</p>
+    <h1 id="title">AI 自动化帖子</h1>
+    <p class="range" id="range">正在读取列表…</p>
+  </header>
+  <div class="toolbar">
+    <div class="filters" role="group" aria-label="按语言筛选">
+      <button type="button" data-lang="all" aria-pressed="true">全部 <span data-count="all">–</span></button>
+      <button type="button" data-lang="zh" aria-pressed="false">中文 <span data-count="zh">–</span></button>
+      <button type="button" data-lang="en" aria-pressed="false">English <span data-count="en">–</span></button>
+    </div>
+    <p id="count" role="status" aria-live="polite"></p>
+  </div>
+  <noscript><p class="notice">需要启用 JavaScript 才能载入帖子列表。</p></noscript>
+  <p id="error" class="notice" hidden>列表没有载入。请稍后再打开这个页面。</p>
+  <p id="empty" class="notice" hidden>这个语言下没有帖子。</p>
+  <div id="list"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

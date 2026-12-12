@@ -1,5 +1,15 @@
 # 插件看板（/dsh-board/）：数据与静态资源给短缓存，页面本身保持实时校验
 # 规则来自 blog 仓库的约定文件；只覆盖 /dsh-board/ 路径，不影响其它页面
+# AI 自动化帖子（/x-ai/）：posts.json 会被整文件替换。短缓存，HTML 不加长缓存。
+/x-ai/posts.json
+  Cache-Control: public, max-age=300
+
+/x-ai/*.js
+  Cache-Control: public, max-age=300
+
+/x-ai/*.css
+  Cache-Control: public, max-age=300
+
 /dsh-board/data/*
   Cache-Control: public, max-age=300
 

@@ -12,7 +12,7 @@ export default defineConfig({
   output: 'static',
   integrations: [react(), sitemap({
     filter: includeInSitemap,
-    customPages: ['https://lushixiao.cn/dsh-board/'],
+    customPages: ['https://lushixiao.cn/dsh-board/', 'https://lushixiao.cn/x-ai/'],
   })],
   markdown: {
     remarkPlugins: [remarkContentImages],
