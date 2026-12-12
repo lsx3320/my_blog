@@ -1,0 +1,212 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout title="AI 自动化帖子" description="X 上关于 AI 任务自动化与 AI agents 的帖子。先读中文，评论附在后面，原文可以展开。">
+  <div class="page-wrap">
+    <div id="x-ai" class="x-ai">
+      <header class="page-heading">
+        <span class="eyebrow uppercase">X</span>
+        <h1>AI 自动化帖子</h1>
+        <p id="x-ai-range">正在读取列表…</p>
+        <p id="x-ai-updated"></p>
+      </header>
+      <div class="toolbar">
+        <div id="x-ai-filters" class="filters" role="group" aria-label="按语言筛选">
+          <button type="button" data-lang="all" aria-pressed="true">全部 <span data-count="all">–</span></button>
+          <button type="button" data-lang="zh" aria-pressed="false">中文 <span data-count="zh">–</span></button>
+          <button type="button" data-lang="en" aria-pressed="false">English <span data-count="en">–</span></button>
+        </div>
+        <p id="x-ai-count" role="status" aria-live="polite"></p>
+      </div>
+      <noscript><p class="notice">需要启用 JavaScript 才能载入帖子列表。</p></noscript>
+      <p id="x-ai-error" class="notice" hidden>列表没有载入。请稍后再打开这个页面。</p>
+      <p id="x-ai-empty" class="notice" hidden>这个语言下没有帖子。</p>
+      <div id="x-ai-list"></div>
+    </div>
+  </div>
+  <script is:inline src="/x-ai/app.js"></script>
+</BaseLayout>
+
+<style is:global>
+  main:has(.x-ai) { background: #f7f4ec; color: #1c1b17; }
+  .dark main:has(.x-ai) { background: #171d1a; color: #eaf0ec; }
+
+  .x-ai {
+    --ink: #1c1b17;
+    --ink-soft: rgb(28 27 23 / 0.68);
+    --cinnabar: #c23b22;
+    --line: rgb(28 27 23 / 0.14);
+    max-width: 740px;
+    margin-inline: auto;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .dark .x-ai {
+    --ink: #eaf0ec;
+    --ink-soft: #acbab0;
+    --cinnabar: #f1a496;
+    --line: #35423a;
+  }
+
+  .x-ai .page-heading { padding-bottom: 8px; }
+  .x-ai .page-heading h1 {
+    font-family: Fraunces, "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  #x-ai-range,
+  #x-ai-updated {
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  #x-ai-range { margin: 0; }
+  #x-ai-updated { margin: 4px 0 0; }
+
+  .x-ai .toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 20px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .x-ai .filters { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .x-ai .filters button {
+    min-height: 44px;
+    padding: 8px 0 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .x-ai .filters button span { margin-left: 4px; font-family: var(--font-mono); font-size: 12px; }
+  .x-ai .filters button[aria-pressed="true"] {
+    color: var(--cinnabar);
+    border-bottom-color: var(--cinnabar);
+    font-weight: 650;
+  }
+  #x-ai-count { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); }
+  .x-ai .notice { color: var(--ink-soft); margin: 28px 0; }
+
+  .x-ai .day { margin-top: 36px; }
+  .x-ai .day-heading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .x-ai .day-date { font-family: var(--font-mono); font-size: 14px; }
+  .x-ai .day-week, .x-ai .day-count { color: var(--ink-soft); font-weight: 450; }
+  .x-ai .day-list { list-style: none; margin: 0; padding: 0; }
+
+  .x-ai .post { padding: 28px 0; border-bottom: 1px solid var(--line); max-width: 100%; }
+  .x-ai .post-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .x-ai .post-time { font-family: var(--font-mono); font-size: 13px; }
+  .x-ai .sep { color: var(--ink-soft); }
+  .x-ai .author { color: var(--cinnabar); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+  .x-ai a.author:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .x-ai .lang-chip { font-family: var(--font-mono); font-size: 12px; }
+
+  .x-ai .excerpt-mark {
+    margin: 0 0 6px;
+    color: var(--cinnabar);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+  }
+  .x-ai .reading,
+  .x-ai .original p,
+  .x-ai .comment p {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .x-ai .reading { color: var(--ink); }
+
+  .x-ai .original-fold { margin-top: 14px; max-width: 100%; }
+  .x-ai .original-fold summary {
+    cursor: pointer;
+    color: var(--cinnabar);
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .x-ai .original { margin: 4px 0 8px; }
+  .x-ai .original p { font-size: 1rem; line-height: 1.85; color: var(--ink-soft); }
+  .x-ai .attribution { margin-top: 8px; color: var(--ink-soft); font-size: 13px; font-style: normal; }
+
+  .x-ai .comment {
+    margin-top: 18px;
+    padding: 2px 0 2px 14px;
+    border-left: 2px solid var(--cinnabar);
+  }
+  .x-ai .comment h3 {
+    margin: 0 0 6px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    color: var(--cinnabar);
+  }
+
+  .x-ai .post-end { margin-top: 14px; }
+  .x-ai .stats {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .x-ai .stats b { color: var(--ink); font-weight: 550; }
+  .x-ai .source {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--cinnabar);
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .x-ai .source:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  .x-ai .filters button:focus-visible,
+  .x-ai .source:focus-visible,
+  .x-ai .original-fold summary:focus-visible,
+  .x-ai .author:focus-visible {
+    outline: 2px solid var(--cinnabar);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 700px) {
+    .x-ai .page-heading h1 { font-size: 32px; }
+    .x-ai .reading,
+    .x-ai .comment p,
+    .x-ai .original p { font-size: 16px; }
+    .x-ai .toolbar { align-items: stretch; }
+    #x-ai-count { margin-bottom: 10px; }
+  }
+</style>
