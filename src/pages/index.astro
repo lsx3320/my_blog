@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
-import { ArrowUpRight, ArrowRight, Code2, Camera, BookOpen, MoveDown } from 'lucide-astro';
+import { ArrowUpRight, ArrowRight, Bot, Code2, Camera, BookOpen, MoveDown } from 'lucide-astro';
 import { timelineEvents } from '../data/timeline';
 import { readPublicImage } from '../lib/local-image.mjs';
 import { contentImageUrl } from '../lib/image-cdn.mjs';
@@ -40,7 +40,7 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-
   <section class="intro-band">
     <div class="page-wrap intro-inner">
       <p>于此间记录点滴思考，<span>既为自省，亦为留痕。</span></p>
-      <div class="intro-links"><a href="/posts?category=技术"><Code2 size={17} />技术探索</a><a href="/moments"><BookOpen size={17} />生活片段</a><a href="/gallery"><Camera size={17} />光影收藏</a></div>
+      <div class="intro-links"><a href="/posts?category=技术"><Code2 size={17} />技术探索</a><a href="/moments"><BookOpen size={17} />生活片段</a><a href="/gallery"><Camera size={17} />光影收藏</a><a href="/x-ai/"><Bot size={17} />AI 自动化</a></div>
     </div>
   </section>
 
@@ -98,8 +98,8 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-
   .intro-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 92px; }
   .intro-inner > p { font-family: var(--font-serif); font-size: 15px; }
   .intro-inner > p span { color: var(--color-muted-foreground); }
-  .intro-links { display: flex; flex-wrap: wrap; gap: 30px; font-size: 13px; color: var(--color-muted-foreground); }
-  .intro-links a { display: flex; align-items: center; gap: 8px; }
+  .intro-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 30px; min-width: 0; max-width: 100%; font-size: 13px; color: var(--color-muted-foreground); }
+  .intro-links a { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .intro-links a:is(:hover, :active, .is-pressed) { color: var(--color-primary); }
   .intro-links svg { color: var(--color-primary); }
   .journal-grid { display: grid; grid-template-columns: minmax(0, 1fr) 285px; gap: 64px; }
@@ -142,7 +142,7 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-
   .memory p { color: var(--color-muted-foreground); font-size: 13px; line-height: 1.9; margin-bottom: 20px; }
   .memory:hover { border-color: var(--color-primary); }
   .memory:is(:active, .is-pressed) { border-color: var(--color-primary); background-color: var(--color-primary-light); color: var(--color-primary); transition: none; }
-  @media (max-width: 900px) { .intro-inner { flex-direction: column; align-items: start; gap: 14px; padding-block: 20px; } .journal-grid { gap: 30px; grid-template-columns: minmax(0,1fr) 240px; } .journal-sidebar { padding-left: 24px; } .photo-memory img { height: 190px; } }
+  @media (max-width: 900px) { .intro-inner { flex-direction: column; align-items: stretch; gap: 14px; padding-block: 20px; } .intro-links { justify-content: flex-start; } .journal-grid { gap: 30px; grid-template-columns: minmax(0,1fr) 240px; } .journal-sidebar { padding-left: 24px; } .photo-memory img { height: 190px; } }
   @media (max-width: 700px) {
     .journal-cover { min-height: 350px; }
     .cover-image { object-position: 55% center; }
@@ -166,5 +166,17 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-
     .memory-grid { grid-template-columns: 1fr; gap: 28px; }
   }
   @media (max-width: 380px) { .journal-sidebar { grid-template-columns: 1fr; } .intro-links { gap: 15px; } .cover-copy h1 { font-size: 54px; } }
+  @media (max-width: 360px) {
+    .intro-links { gap: 8px; }
+    .intro-links a { gap: 6px; }
+  }
+  @media (max-width: 340px) {
+    .intro-links { gap: 6px; font-size: 10px; }
+    .intro-links a { gap: 4px; }
+    .intro-links svg { width: 14px; height: 14px; }
+  }
+  @media (max-width: 375px) and (max-height: 740px) {
+    .journal-cover { height: min(420px, 56svh); min-height: 240px; }
+  }
   @media (max-height: 800px) { .cover-copy { margin-top: 8px; } .cover-secondary { display: none; } }
 </style>
