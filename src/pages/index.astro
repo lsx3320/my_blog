@@ -166,5 +166,17 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-
     .memory-grid { grid-template-columns: 1fr; gap: 28px; }
   }
   @media (max-width: 380px) { .journal-sidebar { grid-template-columns: 1fr; } .intro-links { gap: 15px; } .cover-copy h1 { font-size: 54px; } }
+  @media (max-width: 360px) {
+    .intro-links { gap: 8px; }
+    .intro-links a { gap: 6px; }
+  }
+  @media (max-width: 340px) {
+    .intro-links { gap: 6px; font-size: 10px; }
+    .intro-links a { gap: 4px; }
+    .intro-links svg { width: 14px; height: 14px; }
+  }
+  @media (max-width: 375px) and (max-height: 740px) {
+    .journal-cover { height: min(420px, 56svh); min-height: 240px; }
+  }
   @media (max-height: 800px) { .cover-copy { margin-top: 8px; } .cover-secondary { display: none; } }
 </style>
