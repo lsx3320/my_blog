@@ -105,6 +105,7 @@ pre code { padding: 0; background: none; color: var(--color-foreground); font-si
 .nav-progress.is-active > span { opacity: 1; }
 .recent-post > a,
 .post-item > a,
+.x-ai-item > a,
 .reading-note > a,
 .memory,
 .photo-memory,
@@ -115,6 +116,8 @@ pre code { padding: 0; background: none; color: var(--color-foreground); font-si
 .recent-post > a:active,
 .post-item > a.is-pressed,
 .post-item > a:active,
+.x-ai-item > a.is-pressed,
+.x-ai-item > a:active,
 .reading-note > a.is-pressed,
 .reading-note > a:active,
 .memory.is-pressed,
@@ -132,6 +135,7 @@ pre code { padding: 0; background: none; color: var(--color-foreground); font-si
 @media (max-width: 700px) {
   .recent-post > a:is(:active, .is-pressed),
   .post-item > a:is(:active, .is-pressed),
+  .x-ai-item > a:is(:active, .is-pressed),
   .reading-note > a:is(:active, .is-pressed) {
     box-shadow: 0 0 0 100vw var(--color-primary-light);
     clip-path: inset(0 -100vw);

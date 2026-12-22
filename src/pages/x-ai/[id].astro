@@ -1,0 +1,294 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  displayStamp,
+  loadXaiPosts,
+  neighbors,
+  paragraphs,
+  quoteLang,
+  showOriginal,
+} from '../../lib/x-ai.mjs';
+
+export async function getStaticPaths() {
+  return loadXaiPosts().map((post) => ({ params: { id: String(post.id) } }));
+}
+
+const posts = loadXaiPosts();
+const post = posts.find((item) => String(item.id) === String(Astro.params.id));
+if (!post) {
+  return Astro.redirect('/404');
+}
+
+const { prev, next } = neighbors(posts, post.id);
+const readingParas = paragraphs(post.reading);
+const originalParas = paragraphs(post.original);
+const commentParas = paragraphs(post.comment_zh);
+const readingLang = post.lang === 'zh' || post.translation_zh ? 'zh-CN' : quoteLang(post.lang);
+const originalLang = quoteLang(post.lang);
+const stamp = displayStamp(post.date);
+const likes = typeof post.likes === 'number' && Number.isFinite(post.likes) ? String(post.likes) : '';
+const bookmarks = typeof post.bookmarks === 'number' && Number.isFinite(post.bookmarks) ? String(post.bookmarks) : '';
+---
+<BaseLayout title={post.title} description={post.listSummary} article>
+  <article class="article-shell page-wrap x-ai-article pt-10 pb-16">
+    <a href="/x-ai/" class="back-link" id="x-ai-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+      返回列表
+    </a>
+
+    <header class="article-heading">
+      <div class="article-meta">
+        {stamp && <time datetime={post.time ? `${post.day}T${post.time}` : post.day}>{stamp}</time>}
+        {stamp && post.author && <span class="dot" aria-hidden="true"></span>}
+        {post.author && <span class="author">{post.author}</span>}
+        {post.langLabel && <span class="dot" aria-hidden="true"></span>}
+        {post.langLabel && <span class="lang">{post.langLabel}</span>}
+      </div>
+      <h1>{post.title}</h1>
+    </header>
+
+    <div class="reading-layout">
+      <div class="article-content" lang={readingLang || undefined}>
+        {post.excerptMark && <p class="excerpt-mark">节选</p>}
+        {readingParas.map((para) => <p>{para}</p>)}
+      </div>
+
+      {showOriginal(post) && (
+        <details class="original-fold">
+          <summary>查看原文</summary>
+          <blockquote class="original" lang={originalLang || undefined}>
+            {originalParas.map((para) => <p>{para}</p>)}
+            {post.author && <footer class="attribution">— {post.author}</footer>}
+          </blockquote>
+        </details>
+      )}
+
+      {commentParas.length > 0 && (
+        <section class="comment" lang="zh-CN">
+          <h2>评论</h2>
+          {commentParas.map((para) => <p>{para}</p>)}
+        </section>
+      )}
+
+      <div class="post-end">
+        {(likes || bookmarks) && (
+          <p class="stats">
+            {likes && <span>点赞 <b>{likes}</b></span>}
+            {likes && bookmarks && <span class="stat-gap" aria-hidden="true"></span>}
+            {bookmarks && <span>收藏 <b>{bookmarks}</b></span>}
+          </p>
+        )}
+        {post.url && (
+          <a class="source" href={post.url} target="_blank" rel="noopener noreferrer">在 X 上查看原帖</a>
+        )}
+      </div>
+    </div>
+
+    <div class="article-end mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+      {prev ? (
+        <a href={prev.href} class="pager-card group p-5">
+          <div class="pager-label">上一篇</div>
+          <div class="pager-title">{prev.title}</div>
+        </a>
+      ) : (
+        <div class="pager-card pager-empty p-5" aria-disabled="true">
+          <div class="pager-label">上一篇</div>
+          <div class="pager-title">没有更早的帖子</div>
+        </div>
+      )}
+      {next ? (
+        <a href={next.href} class="pager-card group p-5 pager-next">
+          <div class="pager-label">下一篇</div>
+          <div class="pager-title">{next.title}</div>
+        </a>
+      ) : (
+        <div class="pager-card pager-empty p-5 pager-next" aria-disabled="true">
+          <div class="pager-label">下一篇</div>
+          <div class="pager-title">没有更新的帖子</div>
+        </div>
+      )}
+    </div>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  main:has(.x-ai-article) { background: #f7f4ec; color: #1c1b17; }
+  .dark main:has(.x-ai-article) { background: #171d1a; color: #eaf0ec; }
+
+  .x-ai-article {
+    --ink: #1c1b17;
+    --ink-soft: rgb(28 27 23 / 0.68);
+    --cinnabar: #c23b22;
+    --line: rgb(28 27 23 / 0.14);
+    --card: #fbf8f1;
+    max-width: 1160px;
+    color: var(--ink);
+  }
+  .dark .x-ai-article {
+    --ink: #eaf0ec;
+    --ink-soft: #acbab0;
+    --cinnabar: #f1a496;
+    --line: #35423a;
+    --card: #1d2620;
+  }
+  .article-shell { max-width: 1160px; }
+  .article-heading { max-width: 800px; margin-inline: auto; text-align: center; }
+  .article-heading h1 {
+    font-family: Fraunces, "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+    font-size: 38px;
+    font-weight: 500;
+    line-height: 1.4;
+    margin-bottom: 18px;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-bottom: 36px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .back-link:hover { color: var(--cinnabar); }
+  .back-link svg { width: 18px; height: 18px; transition: transform .2s; }
+  .back-link:hover svg { transform: translateX(-3px); }
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 22px;
+  }
+  .article-meta .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--line); flex-shrink: 0; }
+  .article-meta .author { color: var(--cinnabar); font-weight: 650; }
+  .reading-layout { max-width: 740px; margin-inline: auto; }
+  .article-end { max-width: 800px; margin-inline: auto; }
+  .article-content {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.9;
+    color: var(--ink);
+  }
+  .article-content p {
+    margin-bottom: 1.5rem;
+    text-align: justify;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .excerpt-mark {
+    margin: 0 0 6px;
+    color: var(--cinnabar);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    text-align: left;
+  }
+  .original-fold { margin-top: 8px; }
+  .original-fold summary {
+    cursor: pointer;
+    color: var(--cinnabar);
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+  }
+  .original { margin: 4px 0 8px; }
+  .original p {
+    margin: 0 0 1rem;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.85;
+    color: var(--ink-soft);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .attribution { margin-top: 8px; color: var(--ink-soft); font-size: 13px; font-style: normal; }
+  .comment {
+    margin-top: 28px;
+    padding: 2px 0 2px 14px;
+    border-left: 2px solid var(--cinnabar);
+  }
+  .comment h2 {
+    margin: 0 0 6px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    color: var(--cinnabar);
+  }
+  .comment p {
+    margin: 0 0 1rem;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .post-end { margin-top: 22px; }
+  .stats {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .stats b { color: var(--ink); font-weight: 550; }
+  .stat-gap { display: inline-block; width: 1.2em; }
+  .source {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--cinnabar);
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .source:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .pager-card {
+    display: block;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .pager-card:hover { border-color: var(--cinnabar); }
+  .pager-label { font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+  .pager-title {
+    font-family: Fraunces, "Songti SC", STSong, "Noto Serif CJK SC", Georgia, serif;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .pager-card:hover .pager-title { color: var(--cinnabar); }
+  .pager-next { text-align: right; }
+  .pager-empty { opacity: 0.62; }
+  .back-link:focus-visible,
+  .source:focus-visible,
+  .original-fold summary:focus-visible,
+  .pager-card:focus-visible {
+    outline: 2px solid var(--cinnabar);
+    outline-offset: 3px;
+  }
+  @media (max-width: 700px) {
+    .article-heading h1 { font-size: 27px; }
+    .article-content,
+    .comment p { font-size: 16px; }
+  }
+</style>
+<script>
+  function bindXaiBack() {
+    const link = document.querySelector<HTMLAnchorElement>('#x-ai-back');
+    if (!link) return;
+    try {
+      const saved = sessionStorage.getItem('x-ai-list');
+      if (saved && saved.startsWith('/x-ai')) link.href = saved;
+    } catch {}
+  }
+  bindXaiBack();
+  document.addEventListener('astro:page-load', bindXaiBack);
+</script>
