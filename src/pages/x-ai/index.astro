@@ -1,100 +1,144 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ArrowUpRight } from 'lucide-astro';
+import {
+  displayDay,
+  displayStamp,
+  groupByDate,
+  loadXaiPosts,
+  weekday,
+} from '../../lib/x-ai.mjs';
+
+const posts = loadXaiPosts();
+const groups = groupByDate(posts);
+const days = posts.map((post) => post.day).filter(Boolean).sort();
+const range = !days.length
+  ? `共 ${posts.length} 篇`
+  : days[0] === days.at(-1)
+    ? `${displayDay(days[0])} · 北京时间 · 共 ${posts.length} 篇`
+    : `${displayDay(days[0])} – ${displayDay(days.at(-1))} · 北京时间 · 共 ${posts.length} 篇`;
+const newest = posts[0]?.date ? displayStamp(posts[0].date) : '';
+const counts = {
+  all: posts.length,
+  zh: posts.filter((post) => post.lang === 'zh').length,
+  en: posts.filter((post) => post.lang === 'en').length,
+};
 ---
-<BaseLayout title="AI 自动化帖子" description="X 上关于 AI 任务自动化与 AI agents 的帖子。先读中文，评论附在后面，原文可以展开。">
-  <div class="page-wrap">
-    <div id="x-ai" class="x-ai">
-      <header class="page-heading">
-        <span class="eyebrow uppercase">X</span>
-        <h1>AI 自动化帖子</h1>
-        <p id="x-ai-range">正在读取列表…</p>
-        <p id="x-ai-updated"></p>
-      </header>
-      <div class="toolbar">
-        <div id="x-ai-filters" class="filters" role="group" aria-label="按语言筛选">
-          <button type="button" data-lang="all" aria-pressed="true">全部 <span data-count="all">–</span></button>
-          <button type="button" data-lang="zh" aria-pressed="false">中文 <span data-count="zh">–</span></button>
-          <button type="button" data-lang="en" aria-pressed="false">English <span data-count="en">–</span></button>
+<BaseLayout title="AI 自动化帖子" description="X 上关于 AI 任务自动化与 AI agents 的帖子目录。先看标题和摘要，再打开一篇来读。">
+  <div class="page-wrap archive x-ai-archive">
+    <header class="page-heading">
+      <span class="eyebrow uppercase">X</span>
+      <h1>AI 自动化帖子</h1>
+      <p>{range}</p>
+      {newest && <p class="updated">最后更新 {newest}</p>}
+    </header>
+    <x-ai-archive>
+      <div class="archive-toolbar">
+        <div class="category-filters" role="group" aria-label="按语言筛选">
+          <button type="button" data-lang="all" aria-pressed="true">全部 <span>{counts.all}</span></button>
+          <button type="button" data-lang="zh" aria-pressed="false">中文 <span>{counts.zh}</span></button>
+          <button type="button" data-lang="en" aria-pressed="false">English <span>{counts.en}</span></button>
         </div>
-        <p id="x-ai-count" role="status" aria-live="polite"></p>
+        <p id="result-count" role="status" aria-live="polite">{posts.length} 篇</p>
       </div>
-      <noscript><p class="notice">需要启用 JavaScript 才能载入帖子列表。</p></noscript>
-      <p id="x-ai-error" class="notice" hidden>列表没有载入。请稍后再打开这个页面。</p>
-      <p id="x-ai-empty" class="notice" hidden>这个语言下没有帖子。</p>
-      <div id="x-ai-list"></div>
-    </div>
+      {groups.map((group) => (
+        <section class="day" data-day={group.key}>
+          <h2 class="day-heading">
+            {group.key ? (
+              <>
+                <time class="day-date" datetime={group.key}>{displayDay(group.key)}</time>
+                <span class="sep" aria-hidden="true">·</span>
+                <span class="day-week">{weekday(group.key)}</span>
+              </>
+            ) : (
+              <span class="day-date">日期不详</span>
+            )}
+            <span class="sep" aria-hidden="true">·</span>
+            <span class="day-count">{group.posts.length} 篇</span>
+          </h2>
+          <ol class="archive-list">
+            {group.posts.map((post) => (
+              <li class="post-item x-ai-item" data-post-lang={post.lang}>
+                <a href={post.href}>
+                  <time datetime={post.time ? `${post.day}T${post.time}` : post.day}>
+                    {post.time || displayDay(post.day)}
+                  </time>
+                  <div class="post-summary">
+                    <div class="post-category">
+                      <span class="author">{post.author}</span>
+                      <span>{post.langLabel}</span>
+                    </div>
+                    <h2>{post.title}</h2>
+                    <p>{post.listSummary}</p>
+                  </div>
+                  <ArrowUpRight class="post-arrow" size={21} />
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      <div id="empty-results" class="empty-results" hidden>
+        <h2>这个语言下没有帖子</h2>
+        <p>换一个语言，或查看全部。</p>
+        <button id="reset-filters" type="button" class="text-link">查看全部</button>
+      </div>
+    </x-ai-archive>
   </div>
-  <script is:inline src="/x-ai/app.js"></script>
 </BaseLayout>
 
 <style is:global>
-  main:has(.x-ai) { background: #f7f4ec; color: #1c1b17; }
-  .dark main:has(.x-ai) { background: #171d1a; color: #eaf0ec; }
+  main:has(.x-ai-archive),
+  main:has(.x-ai-article) { background: #f7f4ec; color: #1c1b17; }
+  .dark main:has(.x-ai-archive),
+  .dark main:has(.x-ai-article) { background: #171d1a; color: #eaf0ec; }
 
-  .x-ai {
+  .x-ai-archive {
     --ink: #1c1b17;
     --ink-soft: rgb(28 27 23 / 0.68);
     --cinnabar: #c23b22;
     --line: rgb(28 27 23 / 0.14);
-    max-width: 740px;
-    margin-inline: auto;
+    max-width: 1060px;
     color: var(--ink);
-    overflow-wrap: anywhere;
   }
-  .dark .x-ai {
+  .dark .x-ai-archive {
     --ink: #eaf0ec;
     --ink-soft: #acbab0;
     --cinnabar: #f1a496;
     --line: #35423a;
   }
-
-  .x-ai .page-heading { padding-bottom: 8px; }
-  .x-ai .page-heading h1 {
+  .x-ai-archive .page-heading h1 {
     font-family: Fraunces, "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
     font-weight: 500;
-    letter-spacing: 0;
   }
-  #x-ai-range,
-  #x-ai-updated {
-    color: var(--ink-soft);
-    font-size: 15px;
-    line-height: 1.7;
-  }
-  #x-ai-range { margin: 0; }
-  #x-ai-updated { margin: 4px 0 0; }
-
-  .x-ai .toolbar {
+  .x-ai-archive .page-heading p { color: var(--ink-soft); }
+  .updated { margin-top: 4px; font-size: 15px; }
+  x-ai-archive { display: block; }
+  .archive-toolbar {
     display: flex;
-    align-items: flex-end;
     justify-content: space-between;
-    gap: 12px 20px;
-    flex-wrap: wrap;
+    align-items: start;
+    gap: 20px;
     margin-top: 8px;
     border-bottom: 1px solid var(--line);
   }
-  .x-ai .filters { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  .x-ai .filters button {
-    min-height: 44px;
-    padding: 8px 0 12px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
+  .category-filters { display: flex; gap: 22px; flex-wrap: wrap; }
+  .category-filters button {
+    font-size: 13px;
     color: var(--ink-soft);
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
+    padding-bottom: 15px;
+    border-bottom: 2px solid transparent;
+    min-height: 44px;
   }
-  .x-ai .filters button span { margin-left: 4px; font-family: var(--font-mono); font-size: 12px; }
-  .x-ai .filters button[aria-pressed="true"] {
+  .category-filters button span { margin-left: 4px; font-size: 10px; font-family: var(--font-mono); }
+  .category-filters button[aria-pressed="true"] {
+    border-color: var(--cinnabar);
     color: var(--cinnabar);
-    border-bottom-color: var(--cinnabar);
-    font-weight: 650;
+    font-weight: 600;
   }
-  #x-ai-count { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); }
-  .x-ai .notice { color: var(--ink-soft); margin: 28px 0; }
-
-  .x-ai .day { margin-top: 36px; }
-  .x-ai .day-heading {
+  #result-count { flex-shrink: 0; font-size: 12px; color: var(--ink-soft); padding-top: 2px; }
+  .day { margin-top: 28px; }
+  .day-heading {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
@@ -105,108 +149,113 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     font-size: 14px;
     font-weight: 600;
   }
-  .x-ai .day-date { font-family: var(--font-mono); font-size: 14px; }
-  .x-ai .day-week, .x-ai .day-count { color: var(--ink-soft); font-weight: 450; }
-  .x-ai .day-list { list-style: none; margin: 0; padding: 0; }
-
-  .x-ai .post { padding: 28px 0; border-bottom: 1px solid var(--line); max-width: 100%; }
-  .x-ai .post-meta {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    margin-bottom: 12px;
+  .day-date { font-family: var(--font-mono); font-size: 14px; }
+  .day-week, .day-count, .sep { color: var(--ink-soft); font-weight: 450; }
+  .archive-list { list-style: none; margin: 0; padding: 0; }
+  .post-item { border-bottom: 1px solid var(--line); }
+  .post-item > a {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) 24px;
+    align-items: start;
+    gap: 25px;
+    padding-block: 26px;
+  }
+  time { font-size: 11px; color: var(--ink-soft); font-family: var(--font-mono); padding-top: 3px; }
+  .post-category { font-size: 11px; color: var(--cinnabar); display: flex; gap: 15px; }
+  .post-category span:last-child { color: var(--ink-soft); }
+  .post-summary h2 {
+    font-family: Fraunces, "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+    font-size: 21px;
+    font-weight: 500;
+    margin-block: 9px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .post-summary p {
+    font-size: 13px;
     color: var(--ink-soft);
-    font-size: 14px;
-  }
-  .x-ai .post-time { font-family: var(--font-mono); font-size: 13px; }
-  .x-ai .sep { color: var(--ink-soft); }
-  .x-ai .author { color: var(--cinnabar); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
-  .x-ai a.author:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .x-ai .lang-chip { font-family: var(--font-mono); font-size: 12px; }
-
-  .x-ai .excerpt-mark {
-    margin: 0 0 6px;
-    color: var(--cinnabar);
-    font-size: 12px;
-    font-weight: 650;
-    letter-spacing: 0.12em;
-  }
-  .x-ai .reading,
-  .x-ai .original p,
-  .x-ai .comment p {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: 1.125rem;
     line-height: 1.9;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-  .x-ai .reading { color: var(--ink); }
-
-  .x-ai .original-fold { margin-top: 14px; max-width: 100%; }
-  .x-ai .original-fold summary {
-    cursor: pointer;
-    color: var(--cinnabar);
-    font-size: 15px;
-    line-height: 1.5;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    width: fit-content;
-    max-width: 100%;
-  }
-  .x-ai .original { margin: 4px 0 8px; }
-  .x-ai .original p { font-size: 1rem; line-height: 1.85; color: var(--ink-soft); }
-  .x-ai .attribution { margin-top: 8px; color: var(--ink-soft); font-size: 13px; font-style: normal; }
-
-  .x-ai .comment {
-    margin-top: 18px;
-    padding: 2px 0 2px 14px;
-    border-left: 2px solid var(--cinnabar);
-  }
-  .x-ai .comment h3 {
-    margin: 0 0 6px;
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 650;
-    letter-spacing: 0.12em;
-    color: var(--cinnabar);
-  }
-
-  .x-ai .post-end { margin-top: 14px; }
-  .x-ai .stats {
-    margin: 0;
-    color: var(--ink-soft);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.6;
-  }
-  .x-ai .stats b { color: var(--ink); font-weight: 550; }
-  .x-ai .source {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--cinnabar);
-    font-size: 15px;
-    text-decoration: none;
-  }
-  .x-ai .source:hover { text-decoration: underline; text-underline-offset: 4px; }
-
-  .x-ai .filters button:focus-visible,
-  .x-ai .source:focus-visible,
-  .x-ai .original-fold summary:focus-visible,
-  .x-ai .author:focus-visible {
+  .post-arrow { color: var(--cinnabar); margin-top: 31px; }
+  .post-item a:hover h2,
+  .post-item a:is(:active, .is-pressed) h2 { color: var(--cinnabar); }
+  .empty-results { text-align: center; padding-block: 72px; }
+  .empty-results h2 { font-size: 20px; }
+  .empty-results p { color: var(--ink-soft); font-size: 14px; margin-block: 12px 18px; }
+  .empty-results .text-link { color: var(--cinnabar); }
+  .category-filters button:focus-visible,
+  .empty-results button:focus-visible,
+  .post-item > a:focus-visible {
     outline: 2px solid var(--cinnabar);
     outline-offset: 3px;
   }
-
   @media (max-width: 700px) {
-    .x-ai .page-heading h1 { font-size: 32px; }
-    .x-ai .reading,
-    .x-ai .comment p,
-    .x-ai .original p { font-size: 16px; }
-    .x-ai .toolbar { align-items: stretch; }
-    #x-ai-count { margin-bottom: 10px; }
+    .archive-toolbar { flex-direction: column; gap: 6px; }
+    .category-filters { gap: 12px 20px; }
+    .category-filters button { padding-bottom: 10px; }
+    #result-count { padding-block: 8px 12px; }
+    .post-item > a { grid-template-columns: minmax(0, 1fr) 20px; gap: 10px; padding-block: 22px; }
+    .post-item time { grid-column: 1 / -1; }
+    .post-summary h2 { font-size: 19px; }
+    .post-arrow { margin-top: 28px; }
   }
 </style>
+
+<script>
+  function langFromUrl() {
+    const requested = new URLSearchParams(location.search).get('lang');
+    return requested === 'zh' || requested === 'en' ? requested : 'all';
+  }
+  class XAiArchive extends HTMLElement {
+    private controller?: AbortController;
+    connectedCallback() { this.bind(); }
+    bind() {
+      this.controller?.abort();
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      const buttons = Array.from(this.querySelectorAll<HTMLButtonElement>('.category-filters button[data-lang]'));
+      const items = Array.from(this.querySelectorAll<HTMLElement>('.x-ai-item'));
+      const days = Array.from(this.querySelectorAll<HTMLElement>('.day'));
+      let lang = langFromUrl();
+      const update = (writeUrl = true) => {
+        let count = 0;
+        items.forEach((item) => {
+          const matches = lang === 'all' || item.dataset.postLang === lang;
+          item.hidden = !matches;
+          if (matches) count += 1;
+        });
+        days.forEach((day) => {
+          const visible = Array.from(day.querySelectorAll<HTMLElement>('.x-ai-item')).some((item) => !item.hidden);
+          day.hidden = !visible;
+          const shown = Array.from(day.querySelectorAll<HTMLElement>('.x-ai-item')).filter((item) => !item.hidden).length;
+          const tally = day.querySelector('.day-count');
+          if (tally) tally.textContent = `${shown} 篇`;
+        });
+        buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.lang === lang)));
+        this.querySelector<HTMLElement>('#empty-results')!.hidden = count !== 0;
+        this.querySelector<HTMLElement>('#result-count')!.textContent = lang === 'all' ? `${items.length} 篇` : `显示 ${count} / ${items.length} 篇`;
+        if (writeUrl) {
+          const url = new URL(location.href);
+          if (lang !== 'all') url.searchParams.set('lang', lang); else url.searchParams.delete('lang');
+          history.replaceState(history.state, '', url);
+        }
+        try { sessionStorage.setItem('x-ai-list', location.pathname + location.search); } catch {}
+      };
+      buttons.forEach((button) => button.addEventListener('click', () => { lang = button.dataset.lang || 'all'; update(); }, { signal }));
+      this.querySelector('#reset-filters')?.addEventListener('click', () => { lang = 'all'; update(); }, { signal });
+      update(false);
+    }
+    disconnectedCallback() { this.controller?.abort(); }
+  }
+  if (!customElements.get('x-ai-archive')) customElements.define('x-ai-archive', XAiArchive);
+  document.addEventListener('astro:page-load', () => {
+    (document.querySelector('x-ai-archive') as XAiArchive | null)?.bind();
+  });
+</script>
