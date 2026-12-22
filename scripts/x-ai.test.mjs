@@ -74,6 +74,17 @@ test('directory rows use Chinese reading text and keep excerpt marks honest', ()
   }
 });
 
+test('reading pages use the same shortened title as the list row', () => {
+  const source = readFileSync('src/pages/x-ai/[id].astro', 'utf8');
+  assert.match(source, /<h1>\{post\.title\}<\/h1>/);
+  assert.doesNotMatch(source, /summaryLine/);
+  const posts = loadXaiPosts();
+  const summaries = loadSummaries();
+  for (const post of posts) {
+    assert.equal(post.title, shortenTitle(summaries[post.url]));
+  }
+});
+
 test('previous and next stay defined at both ends of the list', () => {
   const posts = loadXaiPosts();
   const newest = neighbors(posts, posts[0].id);

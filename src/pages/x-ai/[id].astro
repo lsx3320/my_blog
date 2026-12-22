@@ -29,7 +29,7 @@ const stamp = displayStamp(post.date);
 const likes = typeof post.likes === 'number' && Number.isFinite(post.likes) ? String(post.likes) : '';
 const bookmarks = typeof post.bookmarks === 'number' && Number.isFinite(post.bookmarks) ? String(post.bookmarks) : '';
 ---
-<BaseLayout title={post.summaryLine || post.title} description={post.listSummary} article>
+<BaseLayout title={post.title} description={post.listSummary} article>
   <article class="article-shell page-wrap x-ai-article pt-10 pb-16">
     <a href="/x-ai/" class="back-link" id="x-ai-back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
@@ -44,7 +44,7 @@ const bookmarks = typeof post.bookmarks === 'number' && Number.isFinite(post.boo
         {post.langLabel && <span class="dot" aria-hidden="true"></span>}
         {post.langLabel && <span class="lang">{post.langLabel}</span>}
       </div>
-      <h1>{post.summaryLine || post.title}</h1>
+      <h1>{post.title}</h1>
     </header>
 
     <div class="reading-layout">
